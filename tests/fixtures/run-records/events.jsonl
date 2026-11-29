@@ -1,0 +1,4 @@
+{"type": "started", "time": "2026-11-26T14:10:04.090Z"}
+{"type": "file_create", "time": "2026-11-26T14:10:09.600Z", "step": 0, "grid": 1, "message": "Creating file", "data": {"role": "mod", "path": "wc13_mod.nc"}}
+{"type": "blowup", "time": "2026-11-26T14:20:13.002Z", "step": 48, "model_time_s": 86400.0, "message": "Blowing-up: Saving latest model state into RESTART file"}
+{"type": "fatal", "time": "2026-11-28T10:15:08Z", "message": "Error: grid of BOTTOM file does not match number of values read", "data": {"source": "errfile"}}

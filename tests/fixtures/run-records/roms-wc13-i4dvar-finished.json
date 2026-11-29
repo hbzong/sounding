@@ -1,0 +1,171 @@
+{
+  "schema_version": "0.1",
+  "run_id": "01JDQ8A2B3C4D5E6F7G8H9J0KM",
+  "name": "wc13 I4D-Var cycle 2",
+  "project": "wc13",
+  "tags": { "experiment": "i4dvar-baseline", "reviewed": "" },
+  "producer": { "name": "sounding", "version": "0.1.0.dev0", "mode": "run" },
+  "model": { "adapter": "roms", "adapter_version": "0.1.0" },
+  "status": "FINISHED",
+  "times": {
+    "created": "2026-11-26T14:10:02.511Z",
+    "started": "2026-11-26T14:10:04.090Z",
+    "ended": "2026-11-26T14:52:47.733Z",
+    "wall_s": 2563.643
+  },
+  "facets": {
+    "sim_start": "2004-01-03T00:00:00",
+    "sim_end": "2004-01-07T00:00:00",
+    "grids": [
+      { "type": "structured", "dims": { "Lm": 54, "Mm": 53, "N": 30 }, "n_horizontal": 2862, "n_vertical": 30, "dt_s": 1800.0 }
+    ],
+    "bbox": { "west": -134.0, "south": 30.0, "east": -116.0, "north": 48.0 },
+    "ntasks": 8
+  },
+  "config": {
+    "files": [
+      {
+        "role": "main",
+        "source": "file",
+        "path": "/scratch/u1/wc13/I4DVAR/roms_wc13.in",
+        "ref": "roms_wc13.in",
+        "active": true,
+        "exists": true,
+        "blob": "sha256:3f9a1c0e5b7d2a4c6e8f0a1b3c5d7e9f1a2b4c6d8e0f1a3b5c7d9e1f2a4b6c8d",
+        "size": 98213
+      },
+      {
+        "role": "varinfo",
+        "source": "file",
+        "path": "/home/u1/roms/ROMS/External/varinfo.yaml",
+        "ref": "../../../roms/ROMS/External/varinfo.yaml",
+        "parent": "/scratch/u1/wc13/I4DVAR/roms_wc13.in",
+        "active": true,
+        "exists": true,
+        "blob": "sha256:a7c4e1f8b2d5a9c3e6f0b4d8a2c6e0f4b8d2a6c0e4f8b2d6a0c4e8f2b6d0a4c8",
+        "size": 412876
+      },
+      {
+        "role": "assimilation",
+        "source": "file",
+        "path": "/scratch/u1/wc13/I4DVAR/s4dvar.in",
+        "ref": "s4dvar.in",
+        "parent": "/scratch/u1/wc13/I4DVAR/roms_wc13.in",
+        "active": true,
+        "exists": true,
+        "blob": "sha256:0b1d3f5a7c9e2b4d6f8a0c2e4b6d8f0a2c4e6b8d0f2a4c6e8b0d2f4a6c8e0b2d",
+        "size": 61540
+      },
+      {
+        "role": "biology",
+        "source": "file",
+        "path": "/scratch/u1/wc13/I4DVAR/bio_Fennel.in",
+        "ref": "bio_Fennel.in",
+        "parent": "/scratch/u1/wc13/I4DVAR/roms_wc13.in",
+        "active": false,
+        "exists": false
+      }
+    ],
+    "parsed": {
+      "main": { "TITLE": "California Current System, 1/3 degree resolution (WC13)", "Ngrids": 1, "NtileI": 2, "NtileJ": 4, "NTIMES": 192, "DT": 1800.0 },
+      "assimilation": { "Nouter": 1, "Ninner": 25 }
+    }
+  },
+  "build": {
+    "executable": {
+      "path": "/scratch/u1/wc13/I4DVAR/romsM",
+      "fingerprint": {
+        "tier": 2,
+        "size": 18734112,
+        "mtime": "2026-11-20T09:41:55Z",
+        "inode": 5528193,
+        "captured_at": "2026-11-26T14:10:02.802Z",
+        "algorithm": "xxh3_128",
+        "digest": "9e3f1c7a5b2d4e6f8a0c1b3d5e7f9a2c"
+      }
+    },
+    "source": { "version": "4.2", "repository": "https://github.com/myroms/roms", "revision": "a1b2c3d4e5f6", "branch": "develop", "dirty": false },
+    "build_options": ["ADJUST_BOUNDARY", "ADJUST_STFLUX", "ADJUST_WSTRESS", "ANA_SPONGE", "I4DVAR", "MPI", "SOLVE3D", "UV_ADV", "WC13"],
+    "compiler": { "name": "ifort", "version": "2021.10.0", "flags": "-fp-model precise -heap-arrays -O3" },
+    "mpi": { "implementation": "Intel MPI", "version": "2021.10" },
+    "info_source": "log"
+  },
+  "inputs": [
+    {
+      "role": "grid", "path": "/scratch/u1/wc13/Data/wc13_grd.nc", "ref": "../Data/wc13_grd.nc",
+      "direction": "in", "grid": 1, "source": "config", "exists": true,
+      "fingerprint": {
+        "tier": 1, "size": 3375480, "mtime": "2024-05-02T17:12:09Z", "inode": 5528001,
+        "captured_at": "2026-11-26T14:10:03.010Z", "algorithm": "xxh3_128",
+        "digest": "5a7c9e1b3d5f7a9c1e3b5d7f9a1c3e5b",
+        "sampling": { "scheme": "sampled-v1", "head_bytes": 4194304, "tail_bytes": 4194304, "n_samples": 16, "sample_bytes": 65536 },
+        "netcdf": {
+          "format": "NETCDF3_64BIT_OFFSET",
+          "header_digest": "c1e3a5b7d9f1c3e5a7b9d1f3c5e7a9b1",
+          "global_attributes": { "title": "WC13 grid", "history": "GRID file using Matlab script: c_grid.m" }
+        }
+      }
+    },
+    {
+      "role": "ini", "path": "/scratch/u1/wc13/I4DVAR/wc13_ini.nc", "ref": "wc13_ini.nc",
+      "direction": "in", "grid": 1, "source": "config", "exists": true,
+      "fingerprint": {
+        "tier": 1, "size": 8834212, "mtime": "2026-11-26T13:58:40Z", "inode": 5528240,
+        "captured_at": "2026-11-26T14:10:03.044Z", "algorithm": "xxh3_128",
+        "digest": "e2c4a6f8b0d2e4c6a8f0b2d4e6c8a0f2",
+        "sampling": { "scheme": "sampled-v1", "head_bytes": 4194304, "tail_bytes": 4194304, "n_samples": 16, "sample_bytes": 65536 }
+      }
+    },
+    {
+      "role": "obs", "path": "/scratch/u1/wc13/Data/wc13_obs.nc", "ref": "../Data/wc13_obs.nc",
+      "direction": "inout", "grid": 1, "source": "config", "exists": true,
+      "fingerprint": {
+        "tier": 1, "size": 1250340, "mtime": "2024-05-02T17:12:30Z", "inode": 5528009,
+        "captured_at": "2026-11-26T14:10:03.061Z", "algorithm": "xxh3_128",
+        "digest": "77a9cb1d3f5a7c9e1b3d5f7a9c1e3b5d",
+        "sampling": { "scheme": "sampled-v1", "head_bytes": 4194304, "tail_bytes": 4194304, "n_samples": 16, "sample_bytes": 65536 }
+      }
+    },
+    {
+      "role": "frc", "path": "/scratch/u1/wc13/Data/coamps_wc13_lwrad_down.nc", "ref": "../Data/coamps_wc13_lwrad_down.nc",
+      "direction": "in", "grid": 1, "source": "config", "exists": false
+    }
+  ],
+  "outputs": [
+    {
+      "role": "obs", "path": "/scratch/u1/wc13/Data/wc13_obs.nc", "ref": "../Data/wc13_obs.nc",
+      "direction": "inout", "grid": 1, "source": "config", "exists": true,
+      "fingerprint": {
+        "tier": 1, "size": 1250340, "mtime": "2026-11-26T14:52:44Z", "inode": 5528009,
+        "captured_at": "2026-11-26T14:52:48.120Z", "algorithm": "xxh3_128",
+        "digest": "0d2f4b6c8e0a2c4e6b8d0f2a4c6e8b0d",
+        "sampling": { "scheme": "sampled-v1", "head_bytes": 4194304, "tail_bytes": 4194304, "n_samples": 16, "sample_bytes": 65536 }
+      }
+    },
+    {
+      "role": "mod", "path": "/scratch/u1/wc13/I4DVAR/wc13_mod.nc", "ref": "wc13_mod.nc",
+      "direction": "out", "grid": 1, "source": "log", "exists": true,
+      "fingerprint": {
+        "tier": 0, "size": 2210456, "mtime": "2026-11-26T14:52:45Z", "inode": 5528311,
+        "captured_at": "2026-11-26T14:52:48.140Z"
+      }
+    }
+  ],
+  "execution": {
+    "host": "c101-012",
+    "user": "u1",
+    "platform": { "system": "Linux", "release": "4.18.0-553.el8_10.x86_64", "machine": "x86_64" },
+    "cwd": "/scratch/u1/wc13/I4DVAR",
+    "command": ["srun", "-n", "8", "./romsM", "roms_wc13.in"],
+    "exit_code": 0,
+    "scheduler": { "type": "slurm", "job_id": "4417203", "job_name": "wc13_i4dvar", "partition": "normal", "nodes": 1, "ntasks": 8, "time_limit_s": 7200 },
+    "env": { "SLURM_JOB_ID": "4417203", "OMP_NUM_THREADS": "1", "LOADEDMODULES": "intel/2021.10:impi/2021.10:netcdf-fortran/4.6.1" }
+  },
+  "lineage": [
+    { "type": "initialized_from", "run_id": "01JDQ5W1X2Y3Z4A5B6C7D8E9FG", "path": "/scratch/u1/wc13/I4DVAR/wc13_ini.nc", "resolved_by": "fingerprint" },
+    { "type": "member_of", "path": "/scratch/u1/wc13/campaign.json" }
+  ],
+  "metrics_ref": "metrics.jsonl",
+  "events_ref": "events.jsonl",
+  "logs": [{ "role": "stdout", "ref": "stdout.log.zst" }]
+}

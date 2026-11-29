@@ -1,0 +1,39 @@
+{
+  "schema_version": "0.1",
+  "run_id": "01JDT6B1C2D3E4F5G6H7J8K9MN",
+  "name": "storm peak, stationary",
+  "project": "bay-waves",
+  "producer": { "name": "sounding", "version": "0.3.0", "mode": "ingest" },
+  "model": { "adapter": "swan", "adapter_version": "0.1.0" },
+  "status": "FAILED",
+  "status_detail": { "message": "Error: grid of BOTTOM file does not match number of values read" },
+  "times": { "created": "2026-11-28T10:15:00Z", "started": "2026-11-28T10:15:02Z", "ended": "2026-11-28T10:15:09Z", "wall_s": 7.0 },
+  "facets": {
+    "sim_start": "2024-10-09T18:00:00",
+    "grids": [
+      { "type": "structured", "dims": { "mxc": 400, "myc": 300, "mdc": 36, "msc": 32 }, "n_horizontal": 120701, "n_vertical": 1 }
+    ],
+    "ntasks": 1
+  },
+  "config": {
+    "files": [
+      {
+        "role": "main", "source": "file", "path": "/home/u3/bay/storm.swn", "ref": "storm.swn",
+        "active": true, "exists": true,
+        "blob": "sha256:9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d1f3a5c7e9b1d3f5a7c9e1b3d5f7a9c1e", "size": 2214
+      }
+    ],
+    "parsed": { "main": { "PROJECT": { "name": "bay", "nr": "S01" }, "MODE": "STATIONARY TWODIMENSIONAL" } }
+  },
+  "inputs": [
+    { "role": "bottom", "path": "/home/u3/bay/bathy.bot", "ref": "bathy.bot", "direction": "in", "source": "config", "exists": true,
+      "fingerprint": { "tier": 2, "size": 961204, "mtime": "2024-03-11T12:00:00Z", "captured_at": "2026-11-28T10:15:01Z", "algorithm": "blake2b_256", "digest": "0f2a4c6e8b0d2f4a6c8e0b2d4f6a8c0e2b4d6f8a0c2e4b6d8f0a2c4e6b8d0f2a" } }
+  ],
+  "execution": { "host": "ws-17", "cwd": "/home/u3/bay", "command": ["swanrun", "-input", "storm"], "exit_code": 0 },
+  "events_ref": "events.jsonl",
+  "logs": [
+    { "role": "stdout", "ref": "stdout.log.gz" },
+    { "role": "print", "ref": "logs/PRINT.gz", "source_path": "/home/u3/bay/PRINT" },
+    { "role": "errfile", "ref": "logs/Errfile.gz", "source_path": "/home/u3/bay/Errfile" }
+  ]
+}

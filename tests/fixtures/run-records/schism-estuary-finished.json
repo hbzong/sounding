@@ -1,0 +1,123 @@
+{
+  "schema_version": "0.1",
+  "run_id": "01JDT3M7N8P9Q0R1S2T3V4W5XY",
+  "name": "estuary 2023 hindcast, Jan",
+  "project": "estuary-hindcast",
+  "producer": { "name": "sounding", "version": "0.3.0", "mode": "run" },
+  "model": { "adapter": "schism", "adapter_version": "0.1.0" },
+  "status": "FINISHED",
+  "times": {
+    "created": "2026-11-28T02:00:11Z",
+    "started": "2026-11-28T02:00:19Z",
+    "ended": "2026-11-28T07:41:02Z",
+    "wall_s": 20443.0
+  },
+  "facets": {
+    "sim_start": "2023-01-01T00:00:00Z",
+    "sim_end": "2023-02-01T00:00:00Z",
+    "grids": [
+      {
+        "type": "unstructured",
+        "dims": { "nodes": 182301, "elements": 341556, "levels": 41 },
+        "n_horizontal": 182301,
+        "n_vertical": 41,
+        "dt_s": 120.0
+      }
+    ],
+    "bbox": { "west": -77.4, "south": 36.7, "east": -75.6, "north": 39.6 },
+    "ntasks": 256
+  },
+  "config": {
+    "files": [
+      {
+        "role": "main", "source": "file", "path": "/work/u2/estuary/run01/param.nml", "ref": "param.nml",
+        "active": true, "exists": true,
+        "blob": "sha256:6d8f0a2c4e6b8d0f2a4c6e8b0d2f4a6c8e0b2d4f6a8c0e2b4d6f8a0c2e4b6d8f", "size": 21877
+      },
+      {
+        "role": "tides", "source": "file", "path": "/work/u2/estuary/run01/bctides.in", "ref": "bctides.in",
+        "active": true, "exists": true,
+        "blob": "sha256:1e3a5c7b9d1f3e5a7c9b1d3f5e7a9c1b3d5f7e9a1c3b5d7f9e1a3c5b7d9f1e3a", "size": 6120
+      },
+      {
+        "role": "vgrid", "source": "file", "path": "/work/u2/estuary/run01/vgrid.in", "ref": "vgrid.in",
+        "active": true, "exists": true,
+        "fingerprint": {
+          "tier": 1, "size": 61034211, "mtime": "2026-10-02T15:20:41Z", "captured_at": "2026-11-28T02:00:13Z",
+          "algorithm": "xxh3_128", "digest": "2b4d6f8a0c2e4b6d8f0a2c4e6b8d0f2a",
+          "sampling": { "scheme": "sampled-v1", "head_bytes": 4194304, "tail_bytes": 4194304, "n_samples": 16, "sample_bytes": 65536 }
+        }
+      },
+      {
+        "role": "waves", "source": "file", "path": "/work/u2/estuary/run01/wwminput.nml", "ref": "wwminput.nml",
+        "active": false, "exists": false
+      }
+    ],
+    "parsed": {
+      "main": { "CORE": { "ipre": 0, "ibc": 0, "ibtp": 1, "rnday": 31.0, "dt": 120.0 }, "OPT": { "ihot": 1, "start_year": 2023, "utc_start": 0.0 } }
+    }
+  },
+  "build": {
+    "executable": { "path": "/work/u2/schism/build/bin/pschism_PREC_EVAP_GOTM_TVD-VL" },
+    "source": { "repository": "https://github.com/schism-dev/schism", "revision": "5f2c1ab", "version": "5.11.0" },
+    "build_options": ["USE_PREC_EVAP", "USE_GOTM", "TVD_LIM=VL"],
+    "info_source": "executable"
+  },
+  "inputs": [
+    {
+      "role": "hgrid", "path": "/work/u2/estuary/run01/hgrid.gr3", "ref": "hgrid.gr3",
+      "direction": "in", "source": "config", "exists": true,
+      "fingerprint": {
+        "tier": 1, "size": 24510988, "mtime": "2026-10-02T15:20:40Z", "captured_at": "2026-11-28T02:00:14Z",
+        "algorithm": "xxh3_128", "digest": "8a0c2e4b6d8f0a2c4e6b8d0f2a4c6e8b",
+        "sampling": { "scheme": "sampled-v1", "head_bytes": 4194304, "tail_bytes": 4194304, "n_samples": 16, "sample_bytes": 65536 }
+      }
+    },
+    {
+      "role": "hotstart", "path": "/work/u2/estuary/run01/hotstart.nc", "ref": "hotstart.nc",
+      "direction": "in", "source": "config", "exists": true,
+      "fingerprint": {
+        "tier": 1, "size": 1874412312, "mtime": "2026-11-27T21:12:09Z", "captured_at": "2026-11-28T02:00:15Z",
+        "algorithm": "xxh3_128", "digest": "4c6e8b0d2f4a6c8e0b2d4f6a8c0e2b4d",
+        "sampling": { "scheme": "sampled-v1", "head_bytes": 4194304, "tail_bytes": 4194304, "n_samples": 16, "sample_bytes": 65536 }
+      }
+    },
+    {
+      "role": "sflux", "kind": "fileset", "path": "/work/u2/estuary/run01/sflux", "pattern": "sflux_air_1.*.nc", "count": 31,
+      "direction": "in", "source": "config", "exists": true,
+      "fingerprint": {
+        "tier": 1, "size": 9921034240, "mtime": "2026-09-14T08:02:55Z", "captured_at": "2026-11-28T02:00:18Z",
+        "algorithm": "xxh3_128", "digest": "e0b2d4f6a8c0e2b4d6f8a0c2e4b6d8f0",
+        "sampling": { "scheme": "sampled-v1", "head_bytes": 4194304, "tail_bytes": 4194304, "n_samples": 16, "sample_bytes": 65536 }
+      }
+    }
+  ],
+  "outputs": [
+    {
+      "role": "out2d", "kind": "fileset", "path": "/work/u2/estuary/run01/outputs", "pattern": "out2d_*.nc", "count": 31,
+      "direction": "out", "source": "config", "exists": true,
+      "fingerprint": { "tier": 0, "size": 40210331648, "mtime": "2026-11-28T07:40:51Z", "captured_at": "2026-11-28T07:41:09Z" }
+    },
+    {
+      "role": "hotstart", "kind": "fileset", "path": "/work/u2/estuary/run01/outputs", "pattern": "hotstart_[0-9]*_22320.nc", "count": 256,
+      "direction": "out", "source": "config", "exists": true,
+      "fingerprint": { "tier": 0, "size": 1880021504, "mtime": "2026-11-28T07:40:58Z", "captured_at": "2026-11-28T07:41:12Z" }
+    }
+  ],
+  "execution": {
+    "host": "n0412",
+    "cwd": "/work/u2/estuary/run01",
+    "command": ["mpirun", "-np", "256", "/work/u2/schism/build/bin/pschism_PREC_EVAP_GOTM_TVD-VL", "8"],
+    "exit_code": 0,
+    "scheduler": { "type": "slurm", "job_id": "918273", "nodes": 4, "ntasks": 256 }
+  },
+  "lineage": [
+    { "type": "restart_from", "run_id": "01JDR9K2K3M4N5P6Q7R8S9T0VW", "path": "/work/u2/estuary/run01/hotstart.nc", "resolved_by": "fingerprint" }
+  ],
+  "metrics_ref": "metrics.jsonl",
+  "events_ref": "events.jsonl",
+  "logs": [
+    { "role": "stdout", "ref": "stdout.log.zst" },
+    { "role": "mirror", "ref": "logs/mirror.out.zst", "source_path": "/work/u2/estuary/run01/outputs/mirror.out" }
+  ]
+}

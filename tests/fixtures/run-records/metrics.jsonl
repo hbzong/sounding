@@ -1,0 +1,4 @@
+{"name": "kinetic_enrg", "value": 1.012345e-03, "step": 0, "model_time_s": 0.0, "grid": 1, "time": "2026-11-26T14:10:09.511Z"}
+{"name": "net_volume", "value": 3.145692e+15, "step": 0, "model_time_s": 0.0, "grid": 1, "time": "2026-11-26T14:10:09.511Z"}
+{"name": "kinetic_enrg", "value": null, "nonfinite": "nan", "step": 48, "model_time_s": 86400.0, "grid": 1, "time": "2026-11-26T14:20:13.002Z"}
+{"name": "accuracy_pct", "value": 97.8, "iteration": 6, "grid": 1, "time": "2026-11-28T10:15:07Z"}

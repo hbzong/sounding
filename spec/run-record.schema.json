@@ -1,0 +1,490 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/hbzong/sounding/spec/run-record/0.1",
+  "title": "sounding run record",
+  "description": "One numerical model run, as stored in run.json. This schema is the public contract: any tool may produce a valid record without using the sounding package. Conventions: unknown values are omitted (null is not used); timestamps are UTC ISO 8601 with a 'Z' suffix; file paths are absolute POSIX paths as seen on the host that ran the model. The $defs 'metric' and 'event' describe one line of the files named by metrics_ref and events_ref.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "run_id", "project", "model", "status", "times", "producer"],
+  "properties": {
+    "schema_version": {
+      "description": "Version of this schema. Pre-1.0 minor versions may make incompatible changes.",
+      "const": "0.1"
+    },
+    "run_id": { "$ref": "#/$defs/ulid" },
+    "name": {
+      "description": "Optional human-readable label. Not required to be unique.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "project": {
+      "description": "Project the run belongs to. Used as a directory name in the store.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+    },
+    "tags": {
+      "description": "Free-form key/value labels. Use an empty string value for a plain label.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$" },
+      "additionalProperties": { "type": "string", "maxLength": 1024 }
+    },
+    "producer": {
+      "description": "The tool that wrote this record.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "examples": ["sounding"] },
+        "version": { "type": "string", "minLength": 1 },
+        "mode": {
+          "description": "How the run was captured. 'run': live wrapper; 'ingest': reconstructed after the fact from a run directory and saved log; 'sdk': reported from Python code.",
+          "enum": ["run", "ingest", "sdk"]
+        }
+      }
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["adapter", "adapter_version"],
+      "properties": {
+        "adapter": {
+          "description": "Name of the adapter that interpreted the run.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "examples": ["roms", "generic"]
+        },
+        "adapter_version": { "type": "string", "minLength": 1 }
+      }
+    },
+    "status": {
+      "description": "Lifecycle state. CREATED -> RUNNING -> one of the terminal states. BLOWUP: the model reported a numerical blow-up. TIMEOUT: stopped by the scheduler's time limit. KILLED: stopped by a signal other than a time limit.",
+      "enum": ["CREATED", "RUNNING", "FINISHED", "FAILED", "BLOWUP", "TIMEOUT", "KILLED"]
+    },
+    "status_detail": {
+      "description": "Why the run ended in its terminal status, when known.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "message": { "type": "string" },
+        "step": { "type": "integer", "minimum": 0 },
+        "model_time_s": { "type": "number" }
+      }
+    },
+    "times": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["created"],
+      "properties": {
+        "created": { "$ref": "#/$defs/timestamp" },
+        "started": { "$ref": "#/$defs/timestamp" },
+        "ended": { "$ref": "#/$defs/timestamp" },
+        "wall_s": { "description": "Wall-clock duration of the model process in seconds.", "type": "number", "minimum": 0 }
+      }
+    },
+    "facets": { "$ref": "#/$defs/facets" },
+    "config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["files"],
+      "properties": {
+        "files": { "type": "array", "items": { "$ref": "#/$defs/config_file" } },
+        "parsed": {
+          "description": "Adapter-defined parse of the config files, nested by role (e.g. parsed.main, parsed.biology). Not unified across models.",
+          "type": "object"
+        }
+      }
+    },
+    "build": { "$ref": "#/$defs/build" },
+    "inputs": {
+      "description": "Files read by the run. Files with direction 'inout' appear here with their fingerprint from before the run.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/file_ref" }
+    },
+    "outputs": {
+      "description": "Files written by the run. Files with direction 'inout' appear here with their fingerprint from after the run.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/file_ref" }
+    },
+    "execution": { "$ref": "#/$defs/execution" },
+    "lineage": { "type": "array", "items": { "$ref": "#/$defs/lineage_link" } },
+    "metrics_ref": { "$ref": "#/$defs/relative_path", "description": "Metrics file (JSON Lines of #/$defs/metric, or Parquet with the same columns), relative to the run directory." },
+    "events_ref": { "$ref": "#/$defs/relative_path", "description": "Events file (JSON Lines of #/$defs/event), relative to the run directory." },
+    "logs": {
+      "description": "Saved model logs. Besides stdout/stderr, models may write their own log files (e.g. SCHISM outputs/mirror.out, SWAN PRINT).",
+      "type": "array",
+      "items": { "$ref": "#/$defs/log_file" }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "RUNNING" } } },
+      "then": { "properties": { "times": { "required": ["created", "started"] } } }
+    },
+    {
+      "if": { "properties": { "status": { "enum": ["FINISHED", "FAILED", "BLOWUP", "TIMEOUT", "KILLED"] } } },
+      "then": { "properties": { "times": { "required": ["created", "ended"] } } }
+    }
+  ],
+  "$defs": {
+    "ulid": {
+      "description": "ULID in canonical Crockford base32 (26 characters, upper case).",
+      "type": "string",
+      "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+    },
+    "timestamp": {
+      "description": "UTC timestamp, ISO 8601 with 'Z' suffix.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z$"
+    },
+    "model_datetime": {
+      "description": "Model calendar date-time, ISO 8601. Without an offset it is in the model's own time reference (usually UTC). The calendar may be non-Gregorian (e.g. 360_day).",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})?$"
+    },
+    "absolute_path": {
+      "type": "string",
+      "pattern": "^/"
+    },
+    "relative_path": {
+      "description": "POSIX path relative to the run directory; may not escape it.",
+      "type": "string",
+      "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$)).+$"
+    },
+    "blob_ref": {
+      "description": "Content address of a stored blob: '<algorithm>:<lowercase hex digest>'. Stored at blobs/<algorithm>/<hex[0:2]>/<hex[2:4]>/<hex>.",
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "role": {
+      "description": "Adapter-defined role of a file, lower case (e.g. main, varinfo, grid, ini, his, rst).",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.-]*$"
+    },
+    "facets": {
+      "description": "Small cross-model summary filled by the adapter. Cross-model search uses only these fields.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sim_start": { "$ref": "#/$defs/model_datetime" },
+        "sim_end": { "$ref": "#/$defs/model_datetime" },
+        "grids": {
+          "description": "Computational grids, ordered by grid number (index 0 is grid 1, as used by file_ref.grid).",
+          "type": "array",
+          "items": { "$ref": "#/$defs/grid_facet" },
+          "minItems": 1
+        },
+        "bbox": {
+          "description": "Geographic bounding box of the outermost domain, in degrees. Omitted for non-geographic (e.g. idealized Cartesian) grids.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["west", "south", "east", "north"],
+          "properties": {
+            "west": { "type": "number", "minimum": -180, "maximum": 360 },
+            "east": { "type": "number", "minimum": -180, "maximum": 360 },
+            "south": { "type": "number", "minimum": -90, "maximum": 90 },
+            "north": { "type": "number", "minimum": -90, "maximum": 90 }
+          }
+        },
+        "ntasks": { "description": "Number of parallel tasks (MPI ranks).", "type": "integer", "minimum": 1 }
+      }
+    },
+    "grid_facet": {
+      "description": "One computational grid. 'dims' uses the model's own dimension names; 'n_horizontal' and 'n_vertical' are the comparable counts across models.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "type": {
+          "description": "'structured': regular or curvilinear (ROMS, SWAN regular/curvilinear). 'unstructured': triangular/mixed mesh (SCHISM, SWAN unstructured).",
+          "enum": ["structured", "unstructured"]
+        },
+        "dims": {
+          "description": "Model-named dimension sizes, e.g. ROMS {Lm, Mm, N}; SCHISM {nodes, elements, levels}; SWAN {mxc, myc, mdc, msc}.",
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 1 }
+        },
+        "n_horizontal": { "description": "Number of horizontal computational points (rho points, mesh nodes, ...).", "type": "integer", "minimum": 1 },
+        "n_vertical": { "description": "Number of vertical levels; 1 for depth-averaged or 2-D models.", "type": "integer", "minimum": 1 },
+        "dt_s": { "description": "Main time step in seconds. Omitted for stationary computations (e.g. SWAN STATIONARY).", "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "log_file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "ref"],
+      "properties": {
+        "role": { "$ref": "#/$defs/role", "examples": ["stdout", "stderr", "mirror", "print"] },
+        "ref": { "$ref": "#/$defs/relative_path", "description": "Saved copy, relative to the run directory; may be compressed (.zst or .gz)." },
+        "source_path": { "$ref": "#/$defs/absolute_path", "description": "Where the model wrote the log, for logs that are files." }
+      }
+    },
+    "config_file": {
+      "description": "One configuration file. A run's configuration may be a tree of files; 'parent' links a file to the file that referenced it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "source", "active", "exists"],
+      "properties": {
+        "role": { "$ref": "#/$defs/role" },
+        "source": {
+          "description": "'file': read from 'path'. 'stdin': fed to the model on standard input (path may be unknown).",
+          "enum": ["file", "stdin"]
+        },
+        "path": { "$ref": "#/$defs/absolute_path" },
+        "ref": { "description": "The reference exactly as written in the parent file or command line, before resolution.", "type": "string" },
+        "parent": { "description": "'path' of the config file that referenced this one. Omitted for top-level files.", "$ref": "#/$defs/absolute_path" },
+        "active": { "description": "Whether the model actually reads this file in this run (e.g. depends on build options).", "type": "boolean" },
+        "exists": { "type": "boolean" },
+        "blob": { "$ref": "#/$defs/blob_ref" },
+        "fingerprint": { "description": "For files too large to store as a blob.", "$ref": "#/$defs/fingerprint" },
+        "size": { "type": "integer", "minimum": 0 },
+        "adapter": { "description": "Adapter that parsed this file, when not the run's main adapter (e.g. a SWAN input inside a coupled ROMS run).", "type": "string", "pattern": "^[a-z][a-z0-9_-]*$" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "exists": { "const": true } } },
+          "then": { "anyOf": [{ "required": ["blob"] }, { "required": ["fingerprint"] }] }
+        },
+        { "if": { "properties": { "source": { "const": "file" } } }, "then": { "required": ["path"] } }
+      ]
+    },
+    "fingerprint": {
+      "description": "Identity of a file's content at a point in time. Tier 0: stat only. Tier 1: hash of sampled bytes (plus NetCDF header when available). Tier 2: hash of the full file. Two fingerprints are comparable only if tier, algorithm and sampling match.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tier", "size", "mtime", "captured_at"],
+      "properties": {
+        "tier": { "enum": [0, 1, 2] },
+        "size": { "type": "integer", "minimum": 0 },
+        "mtime": { "$ref": "#/$defs/timestamp" },
+        "inode": { "type": "integer", "minimum": 0 },
+        "captured_at": { "$ref": "#/$defs/timestamp" },
+        "algorithm": {
+          "description": "Hash function used for 'digest' and 'netcdf.header_digest'.",
+          "type": "string",
+          "examples": ["xxh3_128", "blake2b_256", "sha256"]
+        },
+        "digest": { "type": "string", "pattern": "^[0-9a-f]+$" },
+        "sampling": {
+          "description": "Tier 1 sampling parameters: the first head_bytes, the last tail_bytes, and n_samples evenly spaced chunks of sample_bytes each, hashed in file order.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["scheme", "head_bytes", "tail_bytes", "n_samples", "sample_bytes"],
+          "properties": {
+            "scheme": { "type": "string", "examples": ["sampled-v1"] },
+            "head_bytes": { "type": "integer", "minimum": 0 },
+            "tail_bytes": { "type": "integer", "minimum": 0 },
+            "n_samples": { "type": "integer", "minimum": 0 },
+            "sample_bytes": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "netcdf": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "format": { "type": "string", "examples": ["NETCDF4", "NETCDF3_64BIT_OFFSET"] },
+            "header_digest": { "description": "Hash of dimensions, variables and attributes.", "type": "string", "pattern": "^[0-9a-f]+$" },
+            "global_attributes": {
+              "description": "Selected global attributes (title, source, history, institution).",
+              "type": "object",
+              "additionalProperties": { "type": "string" }
+            }
+          }
+        }
+      },
+      "allOf": [
+        { "if": { "properties": { "tier": { "enum": [1, 2] } } }, "then": { "required": ["algorithm", "digest"] } },
+        { "if": { "properties": { "tier": { "const": 1 } } }, "then": { "required": ["sampling"] } }
+      ]
+    },
+    "file_ref": {
+      "description": "A data file, or a set of files, referenced (never copied) by the run.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "path", "direction", "exists"],
+      "properties": {
+        "role": { "$ref": "#/$defs/role" },
+        "kind": {
+          "description": "'file' (default when omitted) or 'fileset': many files matching 'pattern' under the directory 'path' (e.g. SCHISM per-rank hotstart_*.nc, numbered output stacks). A fileset's fingerprint has the total size, the latest mtime, and a digest over the member digests in name order.",
+          "enum": ["file", "fileset"]
+        },
+        "path": { "$ref": "#/$defs/absolute_path" },
+        "pattern": { "description": "Glob relative to 'path' (filesets only).", "type": "string", "minLength": 1 },
+        "count": { "description": "Number of files in the set (filesets only).", "type": "integer", "minimum": 0 },
+        "ref": { "description": "The reference exactly as written in the config, before resolution.", "type": "string" },
+        "direction": { "enum": ["in", "out", "inout"] },
+        "grid": { "description": "Grid number for multi-grid runs (1-based).", "type": "integer", "minimum": 1 },
+        "source": {
+          "description": "Where the reference came from: the config files, the model log, or the user.",
+          "enum": ["config", "log", "user"]
+        },
+        "exists": { "type": "boolean" },
+        "fingerprint": { "$ref": "#/$defs/fingerprint" }
+      },
+      "allOf": [
+        { "if": { "properties": { "exists": { "const": true } } }, "then": { "required": ["fingerprint"] } },
+        {
+          "if": { "properties": { "kind": { "const": "fileset" } }, "required": ["kind"] },
+          "then": { "required": ["pattern", "count"] },
+          "else": { "not": { "anyOf": [{ "required": ["pattern"] }, { "required": ["count"] }] } }
+        }
+      ]
+    },
+    "build": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "executable": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path"],
+          "properties": {
+            "path": { "$ref": "#/$defs/absolute_path" },
+            "fingerprint": { "$ref": "#/$defs/fingerprint" }
+          }
+        },
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "version": { "type": "string" },
+            "repository": { "type": "string" },
+            "revision": { "type": "string" },
+            "branch": { "type": "string" },
+            "dirty": { "type": "boolean" }
+          }
+        },
+        "build_options": {
+          "description": "Compile-time options that enable model features, in the order reported (ROMS CPP options, SCHISM CMake USE_* switches, SWAN preprocessor flags).",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "compiler": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string" },
+            "version": { "type": "string" },
+            "flags": { "type": "string" }
+          }
+        },
+        "mpi": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "implementation": { "type": "string" },
+            "version": { "type": "string" }
+          }
+        },
+        "info_source": {
+          "description": "Where the build information came from.",
+          "enum": ["log", "build_dir", "executable", "user"]
+        },
+        "extra": { "description": "Adapter-defined build details.", "type": "object" }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "host": { "type": "string" },
+        "user": { "type": "string" },
+        "platform": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "system": { "type": "string" },
+            "release": { "type": "string" },
+            "machine": { "type": "string" }
+          }
+        },
+        "cwd": { "$ref": "#/$defs/absolute_path" },
+        "command": {
+          "description": "The wrapped command line as an argument vector.",
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 1
+        },
+        "stdin": { "description": "File redirected to standard input, when known.", "$ref": "#/$defs/absolute_path" },
+        "exit_code": { "type": "integer" },
+        "signal": { "description": "Signal that terminated the process, if any.", "type": "string", "examples": ["SIGTERM", "SIGKILL"] },
+        "scheduler": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": {
+            "type": { "type": "string", "examples": ["slurm", "pbs", "lsf", "none"] },
+            "job_id": { "type": "string" },
+            "array_task_id": { "type": "string" },
+            "job_name": { "type": "string" },
+            "partition": { "type": "string" },
+            "nodes": { "type": "integer", "minimum": 1 },
+            "ntasks": { "type": "integer", "minimum": 1 },
+            "time_limit_s": { "type": "number", "minimum": 0 }
+          }
+        },
+        "env": {
+          "description": "Whitelisted environment variables only. Never the full environment.",
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "container": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "runtime": { "type": "string", "examples": ["apptainer", "docker", "podman"] },
+            "image": { "type": "string" },
+            "digest": { "type": "string" }
+          }
+        }
+      }
+    },
+    "lineage_link": {
+      "description": "A relation to another run. An unresolved link (the other run is not in the store yet) has 'path' but no 'run_id'.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "enum": ["restart_from", "initialized_from", "nested_in", "coupled_with", "forced_by", "member_of"] },
+        "run_id": { "$ref": "#/$defs/ulid" },
+        "path": { "description": "The file that links the runs (e.g. the restart file).", "$ref": "#/$defs/absolute_path" },
+        "resolved_by": { "enum": ["fingerprint", "user"] }
+      },
+      "anyOf": [{ "required": ["run_id"] }, { "required": ["path"] }]
+    },
+    "metric": {
+      "description": "One line of the metrics file.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "value", "time"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[A-Za-z0-9_.:/-]+$", "examples": ["kinetic_enrg", "net_volume"] },
+        "value": { "description": "Numeric value; null when the model printed a non-finite value (see 'nonfinite').", "type": ["number", "null"] },
+        "nonfinite": { "enum": ["nan", "inf", "-inf"] },
+        "step": { "type": "integer", "minimum": 0 },
+        "iteration": { "description": "Solver iteration within a step (e.g. SWAN iterations; stationary runs have iterations but no time steps).", "type": "integer", "minimum": 0 },
+        "model_time_s": { "description": "Model time in seconds, in the model's own time reference.", "type": "number" },
+        "grid": { "type": "integer", "minimum": 1 },
+        "time": { "description": "Wall-clock time the value was observed.", "$ref": "#/$defs/timestamp" }
+      },
+      "if": { "properties": { "value": { "type": "null" } } },
+      "then": { "required": ["nonfinite"] }
+    },
+    "event": {
+      "description": "One line of the events file. Types understood by the core: 'started', 'finished', 'blowup', 'fatal' (the model reported an unrecoverable error, even if its exit code is 0), 'file_open', 'file_create', 'timing', 'warning', 'error'. Adapters may emit other types, preferably namespaced (e.g. 'roms.something').",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "time"],
+      "properties": {
+        "type": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$" },
+        "time": { "$ref": "#/$defs/timestamp" },
+        "step": { "type": "integer", "minimum": 0 },
+        "model_time_s": { "type": "number" },
+        "grid": { "type": "integer", "minimum": 1 },
+        "message": { "type": "string" },
+        "data": { "description": "Type-specific payload.", "type": "object" }
+      }
+    }
+  }
+}

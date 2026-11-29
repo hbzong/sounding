@@ -1,0 +1,9 @@
+{
+  "schema_version": "0.1",
+  "run_id": "01JDQ7Z4X8K3M5N6P7Q8R9S0TV",
+  "project": "demo",
+  "model": { "adapter": "generic", "adapter_version": "0.1.0" },
+  "status": "CREATED",
+  "times": { "created": "2026-11-26T14:03:11.204Z" },
+  "producer": { "name": "sounding", "version": "0.1.0.dev0", "mode": "run" }
+}
