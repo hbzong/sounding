@@ -1,0 +1,95 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sounding"
+dynamic = ["version"]
+description = "Lightweight experiment tracking for ocean models"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "Haibo Zong" }]
+keywords = ["ocean-modeling", "coastal-modeling", "roms", "schism", "swan", "experiment-tracking", "provenance", "hpc"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: POSIX",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Hydrology",
+    "Topic :: Scientific/Engineering :: Oceanography",
+    "Typing :: Typed",
+]
+# The core runtime is standard library only. Do not add required dependencies.
+dependencies = []
+
+[project.optional-dependencies]
+fast = ["xxhash>=3.0"]
+netcdf = ["netCDF4>=1.6"]
+parquet = ["pyarrow>=14"]
+
+[project.scripts]
+sounding = "sounding.cli.main:main"
+
+# Adapters register here once they exist, e.g.:
+# [project.entry-points."sounding.adapters"]
+# roms = "sounding.adapters.roms.adapter:RomsAdapter"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "jsonschema>=4.18",
+]
+
+[tool.hatch.version]
+path = "src/sounding/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sounding"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/", "spec/", "tests/", "CHANGELOG.md", "README.md", "LICENSE"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+extend-exclude = ["*.md"]  # never reformat code blocks in docs
+
+[tool.ruff.lint]
+select = [
+    "E", "W",  # pycodestyle
+    "F",       # pyflakes
+    "I",       # isort
+    "UP",      # pyupgrade
+    "B",       # bugbear
+    "SIM",     # simplify
+    "PTH",     # use pathlib
+    "T20",     # no print
+    "DTZ",     # timezone-aware datetimes only
+    "RUF",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"src/sounding/cli/**" = ["T20"]  # the CLI may print
+"tests/**" = ["T20"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+warn_unreachable = true
+files = ["src/sounding/core", "src/sounding/store"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config"]
+xfail_strict = true
+filterwarnings = ["error"]
