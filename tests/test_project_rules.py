@@ -21,7 +21,7 @@ def test_spdx_header(path: Path) -> None:
     assert first_line == [SPDX], f"{path} must start with the SPDX header"
 
 
-@pytest.mark.parametrize("package", ["sounding.core", "sounding.store"])
+@pytest.mark.parametrize("package", ["sounding.core", "sounding.store", "sounding.adapters"])
 def test_core_imports_only_stdlib(package: str) -> None:
     """Importing the core must not pull in any third-party module."""
     code = f"""

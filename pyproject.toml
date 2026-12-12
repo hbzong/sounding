@@ -86,7 +86,7 @@ select = [
 python_version = "3.10"
 strict = true
 warn_unreachable = true
-files = ["src/sounding/core", "src/sounding/store"]
+files = ["src/sounding/core", "src/sounding/store", "src/sounding/adapters"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

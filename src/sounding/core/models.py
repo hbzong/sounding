@@ -424,6 +424,13 @@ class Event:
         return cls.from_dict(_loads(line))
 
 
+def to_json_dict(obj: Any) -> dict[str, Any]:
+    """Encode any record dataclass (e.g. ``Facets``, ``FileRef``) to its JSON form."""
+    if not dataclasses.is_dataclass(obj) or isinstance(obj, type):
+        raise TypeError(f"expected a dataclass instance, got {type(obj).__name__}")
+    return _encode_dataclass(obj)
+
+
 # ---------------------------------------------------------------------- timestamps
 
 _TIMESTAMP_RE = re.compile(
