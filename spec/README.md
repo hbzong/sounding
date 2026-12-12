@@ -63,10 +63,12 @@ latest mtime, and a digest over the member digests in name order.
 ## Metrics and events
 
 `metrics.jsonl` and `events.jsonl` hold one JSON object per line, validated by
-`#/$defs/metric` and `#/$defs/event` in the same schema. A metric with a non-finite value
-(e.g. NaN at a blow-up) has `"value": null` and `"nonfinite": "nan"`. Metrics may carry an
-`iteration` within a step (stationary SWAN runs have iterations but no time steps). A
-`fatal` event marks an unrecoverable model error even when the exit code is 0.
+`#/$defs/metric` and `#/$defs/event` in the same schema. `time` is the wall-clock time a
+line was read live; it is omitted for logs replayed after the run (`sounding ingest`). A
+metric with a non-finite value (e.g. NaN at a blow-up) has `"value": null` and
+`"nonfinite": "nan"`. Metrics may carry an `iteration` within a step (stationary SWAN runs
+have iterations but no time steps). A `fatal` event marks an unrecoverable model error even
+when the exit code is 0.
 
 ## Changing the schema
 

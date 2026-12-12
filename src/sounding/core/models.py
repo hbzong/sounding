@@ -359,7 +359,7 @@ class Metric:
 
     name: str
     value: float | None
-    time: datetime
+    time: datetime | None = None  # stamped by the core when read live
     nonfinite: NonFinite | None = None
     step: int | None = None
     iteration: int | None = None
@@ -402,7 +402,7 @@ class Event:
     """
 
     type: str
-    time: datetime
+    time: datetime | None = None  # stamped by the core when read live
     step: int | None = None
     model_time_s: float | None = None
     grid: int | None = None

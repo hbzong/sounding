@@ -457,7 +457,7 @@
       "description": "One line of the metrics file.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "value", "time"],
+      "required": ["name", "value"],
       "properties": {
         "name": { "type": "string", "pattern": "^[A-Za-z0-9_.:/-]+$", "examples": ["kinetic_enrg", "net_volume"] },
         "value": { "description": "Numeric value; null when the model printed a non-finite value (see 'nonfinite').", "type": ["number", "null"] },
@@ -466,7 +466,7 @@
         "iteration": { "description": "Solver iteration within a step (e.g. SWAN iterations; stationary runs have iterations but no time steps).", "type": "integer", "minimum": 0 },
         "model_time_s": { "description": "Model time in seconds, in the model's own time reference.", "type": "number" },
         "grid": { "type": "integer", "minimum": 1 },
-        "time": { "description": "Wall-clock time the value was observed.", "$ref": "#/$defs/timestamp" }
+        "time": { "description": "Wall-clock time the line was read. Omitted when the log was replayed after the run (ingest).", "$ref": "#/$defs/timestamp" }
       },
       "if": { "properties": { "value": { "type": "null" } } },
       "then": { "required": ["nonfinite"] }
@@ -475,10 +475,10 @@
       "description": "One line of the events file. Types understood by the core: 'started', 'finished', 'blowup', 'fatal' (the model reported an unrecoverable error, even if its exit code is 0), 'file_open', 'file_create', 'timing', 'warning', 'error'. Adapters may emit other types, preferably namespaced (e.g. 'roms.something').",
       "type": "object",
       "additionalProperties": false,
-      "required": ["type", "time"],
+      "required": ["type"],
       "properties": {
         "type": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$" },
-        "time": { "$ref": "#/$defs/timestamp" },
+        "time": { "description": "Wall-clock time the event was observed. Omitted when the log was replayed after the run (ingest).", "$ref": "#/$defs/timestamp" },
         "step": { "type": "integer", "minimum": 0 },
         "model_time_s": { "type": "number" },
         "grid": { "type": "integer", "minimum": 1 },
