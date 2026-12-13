@@ -31,10 +31,11 @@ from types import FrameType
 from typing import Any, TypeVar
 
 from sounding import __version__
-from sounding.adapters.base import ModelAdapter, ParsedConfig, RunContext, RunOutcome
+from sounding.adapters.base import LogSource, ModelAdapter, ParsedConfig, RunContext, RunOutcome
 from sounding.adapters.generic import GenericAdapter
 from sounding.core.fingerprint import fingerprint_file, fingerprint_fileset, utc_now
 from sounding.core.ids import new_ulid
+from sounding.core.logfollow import StreamTee, compress_log, replay_log
 from sounding.core.models import (
     BuildInfo,
     Config,
@@ -43,6 +44,8 @@ from sounding.core.models import (
     Event,
     Execution,
     FileRef,
+    LogFile,
+    Metric,
     ModelInfo,
     PlatformInfo,
     Producer,
@@ -61,6 +64,10 @@ T = TypeVar("T")
 
 #: Config files larger than this are fingerprinted instead of stored as blobs.
 CONFIG_BLOB_MAX_BYTES = 4 * 1024 * 1024
+
+#: How long to wait for output streams to close after the child exits (a background
+#: process started by the model may keep them open).
+STREAM_CLOSE_TIMEOUT_S = 10.0
 
 #: Signals forwarded to the child. SIGINT/SIGQUIT are not forwarded: a terminal sends
 #: them to the whole foreground process group, so the child already receives them.
@@ -269,6 +276,9 @@ class _Run:
             times=Times(created=now),
         )
         self.cfg: ParsedConfig | None = None
+        self.log_sources: list[LogSource] = []
+        self.tees: dict[str, StreamTee] = {}  # role -> tee, for stdout/stderr sources
+        self.run_dir: Path | None = None
 
     # -- helpers ------------------------------------------------------------
 
@@ -360,6 +370,8 @@ class _Run:
         build = g("build_info", a.build_info, cfg, default=None)
         self.record.build = self._fill_build(build) if build is not None else None
         self.record.execution = g("execution info", self._execution, default=None)
+        no_sources: list[LogSource] = []
+        self.log_sources = g("log_sources", a.log_sources, cfg, default=no_sources)
         self._save("record (CREATED)")
 
     def _execution(self) -> Execution:
@@ -399,10 +411,23 @@ class _Run:
                     previous[sig] = signal.signal(sig, self._on_signal)
         started = time.monotonic()
         try:
+            self.guard("output capture setup", self._setup_capture, default=None)
+            stdout_tee = self.tees.get("stdout")
+            stderr_tee = self.tees.get("stderr")
             try:
-                self.child = subprocess.Popen(self.cmd, cwd=self.cwd)
+                self.child = subprocess.Popen(
+                    self.cmd,
+                    cwd=self.cwd,
+                    stdout=stdout_tee.child_fd if stdout_tee else None,
+                    stderr=stderr_tee.child_fd if stderr_tee else None,
+                )
             except OSError as exc:
+                for tee in self.tees.values():
+                    tee.abort()
+                self.tees.clear()
                 return self._launch_failed(exc)
+            for tee in self.tees.values():
+                tee.start()
             # Deliver signals that arrived before the child existed.
             for signum in self.received:
                 self._on_signal(signum, None)
@@ -410,6 +435,12 @@ class _Run:
             self.record.times.started = utc_now()
             self._save("record (RUNNING)")
             returncode = self.child.wait()
+            for kind, tee in self.tees.items():
+                if not tee.join(STREAM_CLOSE_TIMEOUT_S):
+                    log.warning(
+                        "%s is still held open by a background process; its log may be incomplete",
+                        kind,
+                    )
         finally:
             for sig, handler in previous.items():
                 signal.signal(sig, handler)
@@ -422,6 +453,98 @@ class _Run:
             signal=child_signal,
             record=self.record,
         )
+
+    # -- logs -------------------------------------------------------------
+
+    def _setup_capture(self) -> None:
+        """Tee stdout/stderr into the run directory if the adapter wants them parsed."""
+        if self.store is None or not self._store_ok:
+            return
+        streams = {s.kind for s in self.log_sources if s.kind in ("stdout", "stderr")}
+        if not streams:
+            return
+        run_dir = self.store.run_dir(self.record.project, self.record.run_id)
+        run_dir.mkdir(parents=True, exist_ok=True)
+        self.run_dir = run_dir
+        dest = {"stdout": sys.stdout.fileno(), "stderr": sys.stderr.fileno()}
+        for kind in sorted(streams):
+            self.tees[kind] = StreamTee(dest[kind], run_dir / f"{kind}.log")
+
+    def _replay_logs(self) -> list[Event]:
+        """Parse every saved/model-written log, write metrics and events, keep the logs."""
+        if self.run_dir is None and self.store is not None and self._store_ok:
+            self.run_dir = self.store.run_dir(self.record.project, self.record.run_id)
+        if self.run_dir is None or self.cfg is None:
+            return []
+        events: list[Event] = []
+        saved: list[LogFile] = []
+        for source in self.log_sources:
+            if source.kind == "file" and source.path is not None:
+                path = self._abs(PurePosixPath(source.path))
+                raw_in_run_dir = False
+            elif source.kind in self.tees:
+                path = self.run_dir / f"{source.kind}.log"
+                raw_in_run_dir = True
+            else:
+                continue
+            if not path.is_file() or path.stat().st_size == 0:
+                if raw_in_run_dir:
+                    path.unlink(missing_ok=True)
+                continue
+            parser = self.guard(
+                f"log_parser({source.role})",
+                self.adapter.log_parser,
+                self.cfg,
+                source,
+                default=None,
+            )
+            if parser is not None:
+                records = list(replay_log(path, parser, source.role))
+                self._append_records(records)
+                events += [r for r in records if isinstance(r, Event)]
+            base = (
+                (self.run_dir / source.role)
+                if raw_in_run_dir
+                else (self.run_dir / "logs" / source.role)
+            )
+            stored = self.guard(
+                f"saving log {source.role}",
+                compress_log,
+                path,
+                base.with_name(base.name + ".log"),
+                default=None,
+            )
+            if stored is not None:
+                saved.append(
+                    LogFile(
+                        role=source.role,
+                        ref=PurePosixPath(stored.relative_to(self.run_dir).as_posix()),
+                        source_path=None if raw_in_run_dir else PurePosixPath(path),
+                    )
+                )
+                if raw_in_run_dir:
+                    path.unlink(missing_ok=True)
+        self.record.logs = saved or None
+        return events
+
+    def _append_records(self, records: Sequence[Metric | Event]) -> None:
+        if self.run_dir is None or not records:
+            return
+        metrics = [r for r in records if isinstance(r, Metric)]
+        events = [r for r in records if isinstance(r, Event)]
+        for name, items in (("metrics.jsonl", metrics), ("events.jsonl", events)):
+            if not items:
+                continue
+            with (self.run_dir / name).open("a", encoding="utf-8") as fh:
+                for item in items:
+                    try:
+                        fh.write(item.to_json_line() + "\n")
+                    except Exception as exc:  # e.g. an adapter put non-JSON data in an event
+                        log.warning("dropping unencodable %s: %s", type(item).__name__, exc)
+            if name == "metrics.jsonl":
+                self.record.metrics_ref = PurePosixPath(name)
+            else:
+                self.record.events_ref = PurePosixPath(name)
 
     def _launch_failed(self, exc: OSError) -> RunResult:
         code = 127 if isinstance(exc, FileNotFoundError) else 126
@@ -441,15 +564,19 @@ class _Run:
         if ex is not None:
             ex.exit_code = exit_code
             ex.signal = signal.Signals(child_signal).name if child_signal else None
+        no_events: list[Event] = []
+        log_events = g("log replay", self._replay_logs, default=no_events)
         outcome = RunOutcome(
             exit_code=exit_code,
             signal=signal.Signals(child_signal).name if child_signal else None,
+            events=tuple(log_events),
         )
         report = g("post_run", a.post_run, self.cfg, outcome, default=None) if self.cfg else None
-        events: list[Event] = []
+        events: list[Event] = list(log_events)
         if report is not None:
             self.record.outputs = self._fill_refs("output", report.outputs) or None
-            events = list(report.events)
+            events += list(report.events)
+            g("writing post-run events", self._append_records, list(report.events), default=None)
             if report.build is not None:
                 self.record.build = self._fill_build(report.build)
             if report.config_files is not None and self.record.config is not None:

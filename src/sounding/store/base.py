@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Protocol
 
 from sounding.core.models import RunRecord
@@ -16,6 +17,10 @@ class RunNotFound(LookupError):
 class Store(Protocol):
     def put_blob(self, data: bytes) -> str:
         """Store bytes content-addressed; return the blob ref (``sha256:<hex>``)."""
+        ...
+
+    def run_dir(self, project: str, run_id: str) -> Path:
+        """Local directory for the run's files (logs, metrics, events)."""
         ...
 
     def write_run(self, record: RunRecord) -> None:
