@@ -4,9 +4,41 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
+import json
+import logging
+import os
+import re
+import signal
+import sys
 from collections.abc import Sequence
+from pathlib import Path
 
 from sounding import __version__
+from sounding.core import lifecycle
+from sounding.core.models import RunRecord, format_timestamp
+from sounding.core.registry import load_adapters
+from sounding.store.base import RunNotFound
+from sounding.store.filestore import STORE_ENV, FileStore
+
+DEFAULT_PROJECT = "default"
+_PROJECT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+_TAG_KEY_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
+
+
+def _project(value: str) -> str:
+    if not _PROJECT_RE.match(value):
+        raise argparse.ArgumentTypeError(
+            f"invalid project name {value!r}: use letters, digits, '.', '_' or '-'"
+        )
+    return value
+
+
+def _tag(value: str) -> tuple[str, str]:
+    key, _, val = value.partition("=")
+    if not _TAG_KEY_RE.match(key):
+        raise argparse.ArgumentTypeError(f"invalid tag {value!r}: expected KEY or KEY=VALUE")
+    return key, val
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -15,17 +47,172 @@ def build_parser() -> argparse.ArgumentParser:
         description="Lightweight experiment tracking for ocean models.",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
-    parser.add_subparsers(dest="command", metavar="<command>")
+    parser.add_argument(
+        "--store",
+        type=Path,
+        help=f"store directory (default: ${STORE_ENV}, else ./.sounding)",
+    )
+    parser.add_argument("-v", "--verbose", action="store_true", help="show informational logs")
+    sub = parser.add_subparsers(dest="command", metavar="<command>")
+
+    run = sub.add_parser(
+        "run",
+        help="run a model command and record it",
+        description="Run COMMAND unchanged and record the run. "
+        "Example: sounding run -p wc13 -- srun ./romsM roms_wc13.in",
+    )
+    run.add_argument("-p", "--project", type=_project, default=DEFAULT_PROJECT)
+    run.add_argument("-n", "--name", help="human-readable label for the run")
+    run.add_argument("-t", "--tag", type=_tag, action="append", default=[], metavar="KEY[=VALUE]")
+    run.add_argument("--adapter", help="force a model adapter instead of auto-detection")
+    run.add_argument("cmd", nargs=argparse.REMAINDER, metavar="-- COMMAND ...")
+
+    ls = sub.add_parser("ls", help="list recorded runs, newest first")
+    ls.add_argument("-p", "--project", type=_project)
+    ls.add_argument("--json", action="store_true", help="one JSON record per line")
+
+    show = sub.add_parser("show", help="show one run")
+    show.add_argument("run_id", help="run id, or a unique prefix or suffix of it")
+    show.add_argument("--json", action="store_true", help="print the full run.json")
     return parser
+
+
+def _store(args: argparse.Namespace) -> FileStore:
+    return FileStore(args.store) if args.store else FileStore.default(Path.cwd())
+
+
+def _cmd_run(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
+    cmd = list(args.cmd)
+    if cmd and cmd[0] == "--":
+        cmd = cmd[1:]
+    if not cmd:
+        parser.error("run: no command given (usage: sounding run [options] -- COMMAND ...)")
+    try:
+        store: FileStore | None = _store(args)
+        adapters = load_adapters()
+    except Exception as exc:  # never block the model over sounding problems
+        logging.getLogger("sounding").warning("setup failed (%s); running unrecorded", exc)
+        store, adapters = None, []
+    result = lifecycle.run(
+        cmd,
+        store=store,
+        project=args.project,
+        name=args.name,
+        tags=dict(args.tag) or None,
+        adapters=adapters,
+        adapter_name=args.adapter,
+    )
+    if result.signal is not None:
+        # Die from the same signal, so our parent (shell, Slurm) sees what the child did.
+        sys.stdout.flush()
+        sys.stderr.flush()
+        with contextlib.suppress(OSError, ValueError):  # SIGKILL/SIGSTOP cannot be reset
+            signal.signal(result.signal, signal.SIG_DFL)
+        with contextlib.suppress(OSError):
+            os.kill(os.getpid(), result.signal)
+    return result.exit_code  # 128 + signal if we are still alive (shell convention)
+
+
+def _short_time(record: RunRecord) -> str:
+    return record.times.created.strftime("%Y-%m-%d %H:%M")
+
+
+def _cmd_ls(args: argparse.Namespace) -> int:
+    store = _store(args)
+    records = list(store.iter_runs(args.project))
+    if args.json:
+        for record in records:
+            print(json.dumps(record.to_dict(), ensure_ascii=False))
+        return 0
+    if not records:
+        print(f"no runs in {store.root}", file=sys.stderr)
+        return 0
+    rows = [("RUN ID", "STATUS", "PROJECT", "ADAPTER", "CREATED (UTC)", "NAME")]
+    rows += [
+        (r.run_id, r.status.value, r.project, r.model.adapter, _short_time(r), r.name or "")
+        for r in records
+    ]
+    widths = [max(len(row[i]) for row in rows) for i in range(len(rows[0]) - 1)]
+    for row in rows:
+        print(
+            "  ".join(cell.ljust(w) for cell, w in zip(row, widths, strict=False)) + "  " + row[-1]
+        )
+    return 0
+
+
+def _cmd_show(args: argparse.Namespace) -> int:
+    store = _store(args)
+    try:
+        record = store.find_run(args.run_id)
+    except RunNotFound as exc:
+        print(f"sounding: {exc}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(record.to_json(), end="")
+        return 0
+    ex, t = record.execution, record.times
+    lines = [
+        f"run       {record.run_id}" + (f"  ({record.name})" if record.name else ""),
+        f"project   {record.project}",
+        f"status    {record.status.value}"
+        + (
+            f"  ({record.status_detail.message})"
+            if record.status_detail and record.status_detail.message
+            else ""
+        ),
+        f"model     {record.model.adapter} {record.model.adapter_version}",
+        f"created   {format_timestamp(t.created)}",
+    ]
+    if t.wall_s is not None:
+        lines.append(f"wall time {t.wall_s:.1f} s")
+    if ex is not None:
+        if ex.command:
+            lines.append(f"command   {' '.join(ex.command)}")
+        if ex.cwd:
+            lines.append(f"cwd       {ex.cwd}")
+        if ex.host:
+            lines.append(f"host      {ex.host}")
+        if ex.scheduler and ex.scheduler.job_id:
+            lines.append(f"job       {ex.scheduler.type} {ex.scheduler.job_id}")
+        if ex.exit_code is not None or ex.signal:
+            lines.append(f"exit      {ex.exit_code if ex.exit_code is not None else ex.signal}")
+    if record.tags:
+        lines.append(
+            "tags      " + ", ".join(f"{k}={v}" if v else k for k, v in record.tags.items())
+        )
+    if record.build and record.build.executable:
+        lines.append(f"exe       {record.build.executable.path}")
+    for label, refs in (("configs", record.config.files if record.config else []),):
+        for f in refs:
+            lines.append(f"{label:9} {f.role}: {f.path or '<stdin>'}")
+    for label, frefs in (("inputs", record.inputs or []), ("outputs", record.outputs or [])):
+        for r in frefs:
+            mark = "" if r.exists else "  (missing)"
+            lines.append(
+                f"{label:9} {r.role}: {r.path}{'/' + r.pattern if r.pattern else ''}{mark}"
+            )
+    print("\n".join(lines))
+    return 0
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    logging.basicConfig(
+        format="sounding: %(levelname)s: %(message)s",
+        level=logging.INFO if args.verbose else logging.WARNING,
+        stream=sys.stderr,
+    )
     if args.command is None:
         parser.print_help()
         return 0
-    parser.error(f"unknown command: {args.command}")  # unreachable until commands exist
+    if args.command == "run":
+        return _cmd_run(args, parser)
+    if args.command == "ls":
+        return _cmd_ls(args)
+    if args.command == "show":
+        return _cmd_show(args)
+    parser.error(f"unknown command: {args.command}")
 
 
 if __name__ == "__main__":

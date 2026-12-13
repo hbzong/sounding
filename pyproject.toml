@@ -37,9 +37,9 @@ parquet = ["pyarrow>=14"]
 [project.scripts]
 sounding = "sounding.cli.main:main"
 
-# Adapters register here once they exist, e.g.:
-# [project.entry-points."sounding.adapters"]
-# roms = "sounding.adapters.roms.adapter:RomsAdapter"
+# Model adapters. Third-party packages register theirs in the same group.
+[project.entry-points."sounding.adapters"]
+generic = "sounding.adapters.generic:GenericAdapter"
 
 [dependency-groups]
 dev = [

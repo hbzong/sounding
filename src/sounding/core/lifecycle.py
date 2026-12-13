@@ -1,0 +1,516 @@
+# SPDX-License-Identifier: Apache-2.0
+"""The run lifecycle behind ``sounding run``.
+
+Guarantee (design principle 7): a failure inside sounding never kills, blocks or changes
+the exit code of the wrapped command. Every sounding step goes through :class:`_Guard`,
+which turns exceptions into warnings; the command is launched even if everything before
+it failed.
+
+The wrapped command inherits stdin, stdout and stderr directly, so its output, buffering
+and terminal behavior are exactly as without sounding.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import getpass
+import logging
+import os
+import platform
+import signal
+import socket
+import stat
+import subprocess
+import sys
+import threading
+import time
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
+from pathlib import Path, PurePosixPath
+from types import FrameType
+from typing import Any, TypeVar
+
+from sounding import __version__
+from sounding.adapters.base import ModelAdapter, ParsedConfig, RunContext, RunOutcome
+from sounding.adapters.generic import GenericAdapter
+from sounding.core.fingerprint import fingerprint_file, fingerprint_fileset, utc_now
+from sounding.core.ids import new_ulid
+from sounding.core.models import (
+    BuildInfo,
+    Config,
+    ConfigFile,
+    ContainerInfo,
+    Event,
+    Execution,
+    FileRef,
+    ModelInfo,
+    PlatformInfo,
+    Producer,
+    RunRecord,
+    SchedulerInfo,
+    Status,
+    StatusDetail,
+    Times,
+)
+from sounding.core.registry import select_adapter
+from sounding.store.base import Store
+
+log = logging.getLogger("sounding.lifecycle")
+
+T = TypeVar("T")
+
+#: Config files larger than this are fingerprinted instead of stored as blobs.
+CONFIG_BLOB_MAX_BYTES = 4 * 1024 * 1024
+
+#: Signals forwarded to the child. SIGINT/SIGQUIT are not forwarded: a terminal sends
+#: them to the whole foreground process group, so the child already receives them.
+FORWARDED_SIGNALS = ("SIGTERM", "SIGHUP", "SIGUSR1", "SIGUSR2")
+
+#: Environment variables recorded. Never the full environment: it may hold secrets.
+ENV_PREFIXES = (
+    "SLURM_",
+    "PBS_",
+    "LSB_",
+    "OMP_",
+    "MKL_",
+    "I_MPI_",
+    "OMPI_MCA_",
+    "MPICH_",
+    "FI_",
+    "UCX_",
+)
+ENV_NAMES = frozenset({"LOADEDMODULES", "MODULESHOME", "LMOD_SYSTEM_NAME", "CONDA_DEFAULT_ENV"})
+#: Variables matching the prefixes above that are dropped anyway.
+ENV_DENY_SUBSTRINGS = ("TOKEN", "SECRET", "PASSWORD", "CRED", "KEY")
+
+
+@dataclass
+class RunResult:
+    """How the wrapped command ended. ``signal`` is set if it was killed by one."""
+
+    exit_code: int
+    signal: int | None = None
+    record: RunRecord | None = None
+
+
+@dataclass
+class _Guard:
+    """Runs sounding steps; any exception becomes one warning and a default value."""
+
+    failures: list[str] = field(default_factory=list)
+
+    def __call__(self, label: str, fn: Callable[..., T], *args: Any, default: T) -> T:
+        try:
+            return fn(*args)
+        except Exception as exc:
+            self.failures.append(label)
+            log.warning("%s failed: %s: %s", label, type(exc).__name__, exc)
+            log.debug("traceback for %s", label, exc_info=True)
+            return default
+
+
+# ------------------------------------------------------------------- environment
+
+
+def capture_env(environ: Mapping[str, str]) -> dict[str, str]:
+    """Whitelisted environment variables (see ``ENV_PREFIXES`` and ``ENV_NAMES``)."""
+    return {
+        k: v
+        for k, v in sorted(environ.items())
+        if (k in ENV_NAMES or k.startswith(ENV_PREFIXES))
+        and not any(bad in k.upper() for bad in ENV_DENY_SUBSTRINGS)
+    }
+
+
+def _int(value: str | None) -> int | None:
+    try:
+        return int(value) if value is not None else None
+    except ValueError:
+        return None
+
+
+def scheduler_info(environ: Mapping[str, str]) -> SchedulerInfo | None:
+    if "SLURM_JOB_ID" in environ:
+        return SchedulerInfo(
+            type="slurm",
+            job_id=environ["SLURM_JOB_ID"],
+            array_task_id=environ.get("SLURM_ARRAY_TASK_ID"),
+            job_name=environ.get("SLURM_JOB_NAME"),
+            partition=environ.get("SLURM_JOB_PARTITION"),
+            nodes=_int(environ.get("SLURM_JOB_NUM_NODES")),
+            ntasks=_int(environ.get("SLURM_NTASKS")),
+        )
+    if "PBS_JOBID" in environ:
+        return SchedulerInfo(
+            type="pbs",
+            job_id=environ["PBS_JOBID"],
+            array_task_id=environ.get("PBS_ARRAY_INDEX"),
+            job_name=environ.get("PBS_JOBNAME"),
+            partition=environ.get("PBS_QUEUE"),
+        )
+    if "LSB_JOBID" in environ:
+        return SchedulerInfo(
+            type="lsf",
+            job_id=environ["LSB_JOBID"],
+            array_task_id=environ.get("LSB_JOBINDEX"),
+            job_name=environ.get("LSB_JOBNAME"),
+            partition=environ.get("LSB_QUEUE"),
+        )
+    return None
+
+
+def container_info(environ: Mapping[str, str]) -> ContainerInfo | None:
+    for runtime, var in (
+        ("apptainer", "APPTAINER_CONTAINER"),
+        ("singularity", "SINGULARITY_CONTAINER"),
+    ):
+        if var in environ:
+            return ContainerInfo(runtime=runtime, image=environ[var])
+    return None
+
+
+def stdin_source() -> Path | None:
+    """Path of the file redirected to stdin (``model < ocean.in``), if determinable."""
+    try:
+        if not stat.S_ISREG(os.fstat(0).st_mode):
+            return None
+    except OSError:
+        return None
+    candidates: list[str] = []
+    if sys.platform.startswith("linux"):
+        candidates.append(str(Path("/proc/self/fd/0").readlink()))
+    elif sys.platform == "darwin":
+        import fcntl
+
+        raw = fcntl.fcntl(0, fcntl.F_GETPATH, b"\0" * 1024)  # type: ignore[attr-defined,unused-ignore]
+        candidates.append(raw.split(b"\0", 1)[0].decode())
+    for candidate in candidates:
+        path = Path(candidate)
+        if path.is_absolute() and path.is_file():
+            return path
+    return None
+
+
+# ------------------------------------------------------------------------ status
+
+
+def decide_status(
+    *,
+    exit_code: int | None,
+    child_signal: int | None,
+    received_signals: Sequence[int],
+    under_scheduler: bool,
+    events: Sequence[Event],
+) -> tuple[Status, StatusDetail | None]:
+    """The final status of a run. Model-reported events win over the exit code, because
+    some models exit 0 after an error (SWAN) or non-zero after a handled blow-up."""
+    for event in events:
+        if event.type == "blowup":
+            return Status.BLOWUP, StatusDetail(
+                message=event.message, step=event.step, model_time_s=event.model_time_s
+            )
+    for event in events:
+        if event.type == "fatal":
+            return Status.FAILED, StatusDetail(message=event.message)
+    if under_scheduler and signal.SIGTERM in received_signals:
+        # Slurm/PBS send SIGTERM at the time limit (and on scancel; indistinguishable here).
+        return Status.TIMEOUT, StatusDetail(message="SIGTERM from the batch scheduler")
+    if child_signal is not None:
+        return Status.KILLED, StatusDetail(message=f"killed by {signal.Signals(child_signal).name}")
+    if received_signals:
+        name = signal.Signals(received_signals[0]).name
+        if exit_code != 0:
+            return Status.KILLED, StatusDetail(message=f"stopped after {name}")
+    if exit_code == 0:
+        return Status.FINISHED, None
+    return Status.FAILED, StatusDetail(message=f"exit code {exit_code}")
+
+
+# ---------------------------------------------------------------------- the run
+
+
+class _Run:
+    def __init__(
+        self,
+        cmd: Sequence[str],
+        *,
+        store: Store | None,
+        project: str,
+        name: str | None,
+        tags: Mapping[str, str] | None,
+        adapters: Sequence[ModelAdapter],
+        adapter_name: str | None,
+        cwd: Path,
+        environ: Mapping[str, str],
+    ) -> None:
+        self.cmd = list(cmd)
+        self.store = store
+        self.cwd = cwd
+        self.environ = environ
+        self.guard = _Guard()
+        self.received: list[int] = []
+        self.child: subprocess.Popen[bytes] | None = None
+        self._store_ok = store is not None
+
+        source = self.guard("stdin detection", stdin_source, default=None)
+        self.ctx = RunContext(cmd=tuple(cmd), cwd=cwd, stdin=source, stdin_source=source)
+        fallback: ModelAdapter = GenericAdapter()
+        self.adapter = self.guard(
+            "adapter selection", select_adapter, self.ctx, adapters, adapter_name, default=fallback
+        )
+        now = utc_now()
+        self.record = RunRecord(
+            run_id=new_ulid(now),
+            project=project,
+            name=name,
+            tags=dict(tags) if tags else None,
+            model=ModelInfo(adapter=self.adapter.name, adapter_version=str(self.adapter.version)),
+            producer=Producer(name="sounding", version=__version__, mode="run"),
+            times=Times(created=now),
+        )
+        self.cfg: ParsedConfig | None = None
+
+    # -- helpers ------------------------------------------------------------
+
+    def _abs(self, path: PurePosixPath) -> Path:
+        p = Path(path)
+        return p if p.is_absolute() else self.cwd / p
+
+    def _save(self, label: str) -> None:
+        if self.store is None or not self._store_ok:
+            return
+        try:
+            self.store.write_run(self.record)
+        except Exception as exc:
+            # Warn once; keep running the model without recording.
+            self._store_ok = False
+            log.warning(
+                "cannot write the run record (%s: %s); the command runs unrecorded",
+                type(exc).__name__,
+                exc,
+            )
+            log.debug("traceback for %s", label, exc_info=True)
+
+    def _snapshot_config(self, f: ConfigFile) -> ConfigFile:
+        path = self.ctx.stdin if f.source == "stdin" else (self._abs(f.path) if f.path else None)
+        if path is None or not path.is_file():
+            f.exists = False
+            if f.active:
+                log.warning("config file %s (%s) not found", f.path or "<stdin>", f.role)
+            return f
+        f.exists = True
+        f.size = path.stat().st_size
+        if self.store is not None and f.size <= CONFIG_BLOB_MAX_BYTES:
+            f.blob = self.guard(
+                f"storing config {path}", self.store.put_blob, path.read_bytes(), default=None
+            )
+        if f.blob is None:
+            f.fingerprint = fingerprint_file(path)
+        return f
+
+    def _fill_ref(self, ref: FileRef) -> FileRef:
+        path = self._abs(ref.path)
+        ref.path = PurePosixPath(path)
+        if ref.kind == "fileset" and ref.pattern:
+            fp, count = fingerprint_fileset(path, ref.pattern)
+            ref.count = count
+        else:
+            fp = fingerprint_file(path)
+        ref.fingerprint = fp
+        ref.exists = fp is not None
+        return ref
+
+    def _fill_refs(self, label: str, refs: Sequence[FileRef]) -> list[FileRef]:
+        out = []
+        for ref in refs:
+            filled = self.guard(
+                f"fingerprinting {label} {ref.path}", self._fill_ref, ref, default=None
+            )
+            if filled is None:  # could not stat: record without fingerprint
+                ref.fingerprint, ref.count, ref.exists = None, None, False
+                filled = ref
+            out.append(filled)
+        return out
+
+    def _fill_build(self, build: BuildInfo) -> BuildInfo:
+        if build.executable is not None:
+            exe = build.executable
+            exe.fingerprint = self.guard(
+                "fingerprinting executable", fingerprint_file, self._abs(exe.path), default=None
+            )
+        return build
+
+    # -- phases -------------------------------------------------------------
+
+    def prepare(self) -> None:
+        g, a, ctx = self.guard, self.adapter, self.ctx
+        no_files: list[ConfigFile] = []
+        files = g("discover_config", a.discover_config, ctx, default=no_files)
+        files = [g("config snapshot", self._snapshot_config, f, default=f) for f in files]
+        self.cfg = g("parse_config", a.parse_config, ctx, files, default=None)
+        cfg = self.cfg or ParsedConfig(context=ctx, files=files)
+        self.record.config = (
+            Config(files=cfg.files, parsed=cfg.parsed or None) if cfg.files else None
+        )
+        self.record.facets = cfg.facets if cfg.facets != type(cfg.facets)() else None
+        self.record.inputs = (
+            self._fill_refs("input", g("discover_inputs", a.discover_inputs, cfg, default=[]))
+            or None
+        )
+        build = g("build_info", a.build_info, cfg, default=None)
+        self.record.build = self._fill_build(build) if build is not None else None
+        self.record.execution = g("execution info", self._execution, default=None)
+        self._save("record (CREATED)")
+
+    def _execution(self) -> Execution:
+        def safe(fn: Callable[[], str]) -> str | None:
+            try:
+                return fn()
+            except Exception:
+                return None
+
+        uname = platform.uname()
+        return Execution(
+            host=safe(socket.gethostname),
+            user=safe(getpass.getuser),
+            platform=PlatformInfo(
+                system=uname.system, release=uname.release, machine=uname.machine
+            ),
+            cwd=PurePosixPath(self.cwd),
+            command=self.cmd,
+            stdin=PurePosixPath(self.ctx.stdin_source) if self.ctx.stdin_source else None,
+            scheduler=scheduler_info(self.environ),
+            env=capture_env(self.environ) or None,
+            container=container_info(self.environ),
+        )
+
+    def _on_signal(self, signum: int, frame: FrameType | None) -> None:
+        self.received.append(signum)
+        if self.child is not None and self.child.poll() is None:
+            with contextlib.suppress(OSError):
+                self.child.send_signal(signum)
+
+    def execute(self) -> RunResult:
+        previous: dict[int, Any] = {}
+        if threading.current_thread() is threading.main_thread():  # signal() needs it
+            for name in FORWARDED_SIGNALS:
+                sig = getattr(signal, name, None)
+                if sig is not None:
+                    previous[sig] = signal.signal(sig, self._on_signal)
+        started = time.monotonic()
+        try:
+            try:
+                self.child = subprocess.Popen(self.cmd, cwd=self.cwd)
+            except OSError as exc:
+                return self._launch_failed(exc)
+            # Deliver signals that arrived before the child existed.
+            for signum in self.received:
+                self._on_signal(signum, None)
+            self.record.status = Status.RUNNING
+            self.record.times.started = utc_now()
+            self._save("record (RUNNING)")
+            returncode = self.child.wait()
+        finally:
+            for sig, handler in previous.items():
+                signal.signal(sig, handler)
+        self.record.times.wall_s = round(time.monotonic() - started, 3)
+        exit_code = returncode if returncode >= 0 else None
+        child_signal = -returncode if returncode < 0 else None
+        self.guard("post-run capture", self.finish, exit_code, child_signal, default=None)
+        return RunResult(
+            exit_code=returncode if returncode >= 0 else 128 + (child_signal or 0),
+            signal=child_signal,
+            record=self.record,
+        )
+
+    def _launch_failed(self, exc: OSError) -> RunResult:
+        code = 127 if isinstance(exc, FileNotFoundError) else 126
+        reason = "command not found" if code == 127 else (exc.strerror or str(exc))
+        log.error("%s: %s", self.cmd[0], reason)
+        self.record.status = Status.FAILED
+        self.record.status_detail = StatusDetail(message=f"{self.cmd[0]}: {reason}")
+        self.record.times.ended = utc_now()
+        if self.record.execution is not None:
+            self.record.execution.exit_code = code
+        self._save("record (FAILED)")
+        return RunResult(exit_code=code, record=self.record)
+
+    def finish(self, exit_code: int | None, child_signal: int | None) -> None:
+        g, a = self.guard, self.adapter
+        ex = self.record.execution
+        if ex is not None:
+            ex.exit_code = exit_code
+            ex.signal = signal.Signals(child_signal).name if child_signal else None
+        outcome = RunOutcome(
+            exit_code=exit_code,
+            signal=signal.Signals(child_signal).name if child_signal else None,
+        )
+        report = g("post_run", a.post_run, self.cfg, outcome, default=None) if self.cfg else None
+        events: list[Event] = []
+        if report is not None:
+            self.record.outputs = self._fill_refs("output", report.outputs) or None
+            events = list(report.events)
+            if report.build is not None:
+                self.record.build = self._fill_build(report.build)
+            if report.config_files is not None and self.record.config is not None:
+                self.record.config.files = report.config_files
+            if report.facets is not None:
+                self.record.facets = report.facets
+        self.record.status, self.record.status_detail = decide_status(
+            exit_code=exit_code,
+            child_signal=child_signal,
+            received_signals=self.received,
+            under_scheduler=ex is not None and ex.scheduler is not None,
+            events=events,
+        )
+        self.record.times.ended = utc_now()
+        self._save("record (final)")
+
+
+def run(
+    cmd: Sequence[str],
+    *,
+    store: Store | None,
+    project: str,
+    adapters: Sequence[ModelAdapter],
+    name: str | None = None,
+    tags: Mapping[str, str] | None = None,
+    adapter_name: str | None = None,
+    cwd: Path | None = None,
+    environ: Mapping[str, str] | None = None,
+) -> RunResult:
+    """Record and run ``cmd``. Returns how the command ended; never raises for sounding
+    failures (only for an empty command)."""
+    if not cmd:
+        raise ValueError("no command to run")
+    try:
+        session = _Run(
+            cmd,
+            store=store,
+            project=project,
+            name=name,
+            tags=tags,
+            adapters=adapters,
+            adapter_name=adapter_name,
+            cwd=cwd or Path.cwd(),
+            environ=os.environ if environ is None else environ,
+        )
+    except Exception as exc:
+        log.warning(
+            "cannot record this run (%s: %s); running it unrecorded", type(exc).__name__, exc
+        )
+        return _run_unrecorded(cmd, cwd)
+    session.guard("pre-run capture", session.prepare, default=None)
+    return session.execute()
+
+
+def _run_unrecorded(cmd: Sequence[str], cwd: Path | None) -> RunResult:
+    try:
+        returncode = subprocess.call(list(cmd), cwd=cwd)
+    except OSError as exc:
+        code = 127 if isinstance(exc, FileNotFoundError) else 126
+        log.error("%s: %s", cmd[0], exc.strerror or exc)
+        return RunResult(exit_code=code)
+    if returncode < 0:
+        return RunResult(exit_code=128 - returncode, signal=-returncode)
+    return RunResult(exit_code=returncode)
