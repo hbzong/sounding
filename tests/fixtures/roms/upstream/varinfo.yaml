@@ -1,0 +1,120 @@
+# ROMS I/O NetCDF Metadata Dictionary
+#
+#git $Id$
+#========================================================= Hernan G. Arango ==#
+#  Copyright (c) 2002-2026 The ROMS Group                                     #
+#    Licensed under a MIT/X style license                                     #
+#    See License_ROMS.md                                                      #
+#=============================================================================#
+#
+#  Field Metadata Keywords:
+#
+#    variable        Field variable name
+#    standard_name   Standard-name descriptor/attribute
+#    long_name       Long-name attribute
+#    units           Units attribute
+#    field           User field attribute for plotting and visualization
+#                      (It can be in any language represented by 255 ASCII
+#                       set of characters, letters, symbols and signs)
+#    time            Associated time variable, if record dependency
+#    index_code      Index variable name used in information arrays
+#    type            Staggered C-grid variable type
+#                      nulvar  => non-grided variable
+#                      p2dvar  => 2D PHI-variable
+#                      r2dvar  => 2D RHO-variable
+#                      u2dvar  => 2D U-variable
+#                      v2dvar  => 2D V-variable
+#                      p3dvar  => 3D PSI-variable
+#                      r3dvar  => 3D RHO-variable
+#                      u3dvar  => 3D U-variable
+#                      v3dvar  => 3D V-variable
+#                      w3dvar  => 3D W-variable
+#                      b3dvar  => 3D BED-sediment
+#                      l3dvar  => 3D spectral light variable
+#                      l4dvar  => 4D spectral light variable
+#    add_offset      Value added to input data
+#    scale           Scale to convert input data to model units
+#
+#  An input field is processed as:
+#
+#     field = field (source_units) * scale + add_offset
+#
+
+git_repository: $URL: https://github.com/myroms/roms/External/varinfo.yaml $
+
+convention:     CF 1.10
+
+#  The surface shortwave radiation flux is handled with a YAML "alias"
+#  and "anchor" to facilitate instantaneous or daily-averaged values. If
+#  daily-averaged values, you need to activate the DIURNAL_SRFLUX option
+#  in ROMS to modulate the shortwave radiation by the local daily cycle
+#  at each timestep.
+
+#shortwave:     &SWRAD swrad_daily
+shortwave:      &SWRAD swrad
+
+metadata:
+
+  #########################
+  ###  State Variables  ###
+  #########################
+
+  - variable:       ocean_time                                       # Input/Output
+    standard_name:  time
+    long_name:      time since initialization
+    units:          second                                           # [s]
+    field:          time
+    time:           ocean_time
+    index_code:     idtime
+    type:           nulvar
+    add_offset:     0.0d0
+    scale:          1.0d0
+
+  - variable:       zeta                                             # Input/Output
+    standard_name:  sea_surface_height_above_geopotential_datum
+    long_name:      free-surface
+    units:          meter                                            # [m]
+    field:          free-surface
+    time:           ocean_time
+    index_code:     idFsur
+    type:           r2dvar
+    add_offset:     0.0d0
+    scale:          1.0d0
+
+  - variable:       ubar                                             # Input/Output
+    standard_name:  barotropic_sea_water_x_velocity
+    long_name:      vertically integrated u-momentum component
+    units:          meter second-1                                   # [m/s]
+    field:          u-barotropic
+    time:           ocean_time
+    index_code:     idUbar
+    type:           u2dvar
+    add_offset:     0.0d0
+    scale:          1.0d0
+
+  - variable:       vbar                                             # Input/Output
+    standard_name:  barotropic_sea_water_y_velocity
+    long_name:      vertically integrated v-momentum component
+    units:          meter second-1                                   # [m/s]
+    field:          v-barotropic
+    time:           ocean_time
+    index_code:     idVbar
+    type:           v2dvar
+    add_offset:     0.0d0
+    scale:          1.0d0
+
+  - variable:       ubar_eastward                                    # Output
+    standard_name:  barotropic_sea_water_eastward_velocity
+    long_name:      eastward vertically integrated momentum component at RHO-points
+    units:          meter second-1                                   # [m/s]
+    field:          u-barotropic
+    time:           ocean_time
+    index_code:     idu2dE
+    type:           r2dvar
+    add_offset:     0.0d0
+    scale:          1.0d0
+
+  - variable:       vbar_northward                                   # Output
+    standard_name:  barotropic_sea_water_northward_velocity
+    long_name:      northward vertically integrated momentum component at RHO-points
+    units:          meter second-1                                   # [m/s]

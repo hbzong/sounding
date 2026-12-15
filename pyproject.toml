@@ -40,6 +40,7 @@ sounding = "sounding.cli.main:main"
 # Model adapters. Third-party packages register theirs in the same group.
 [project.entry-points."sounding.adapters"]
 generic = "sounding.adapters.generic:GenericAdapter"
+roms = "sounding.adapters.roms:RomsAdapter"
 
 [dependency-groups]
 dev = [
