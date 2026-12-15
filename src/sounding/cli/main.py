@@ -16,6 +16,7 @@ from pathlib import Path
 
 from sounding import __version__
 from sounding.core import lifecycle
+from sounding.core.configdiff import diff_configs
 from sounding.core.models import RunRecord, format_timestamp
 from sounding.core.registry import load_adapters
 from sounding.store.base import RunNotFound
@@ -65,6 +66,11 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("-n", "--name", help="human-readable label for the run")
     run.add_argument("-t", "--tag", type=_tag, action="append", default=[], metavar="KEY[=VALUE]")
     run.add_argument("--adapter", help="force a model adapter instead of auto-detection")
+    run.add_argument(
+        "--full-hash",
+        action="store_true",
+        help="hash inputs and outputs completely (slow for large files; default: sampled)",
+    )
     run.add_argument("cmd", nargs=argparse.REMAINDER, metavar="-- COMMAND ...")
 
     ls = sub.add_parser("ls", help="list recorded runs, newest first")
@@ -74,6 +80,16 @@ def build_parser() -> argparse.ArgumentParser:
     show = sub.add_parser("show", help="show one run")
     show.add_argument("run_id", help="run id, or a unique prefix or suffix of it")
     show.add_argument("--json", action="store_true", help="print the full run.json")
+
+    diff = sub.add_parser(
+        "diff",
+        help="show differences between the config files of two runs",
+        description="Unified diff of the config files of RUN_A and RUN_B, paired by role. "
+        "Exit status: 0 if identical, 1 if different, 2 on error.",
+    )
+    diff.add_argument("run_a", help="run id, or a unique prefix or suffix of it")
+    diff.add_argument("run_b", help="run id, or a unique prefix or suffix of it")
+    diff.add_argument("--stat", action="store_true", help="list files and their status only")
     return parser
 
 
@@ -101,6 +117,7 @@ def _cmd_run(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
         tags=dict(args.tag) or None,
         adapters=adapters,
         adapter_name=args.adapter,
+        fingerprint_tier=2 if args.full_hash else 1,
     )
     if result.signal is not None:
         # Die from the same signal, so our parent (shell, Slurm) sees what the child did.
@@ -195,6 +212,45 @@ def _cmd_show(args: argparse.Namespace) -> int:
     return 0
 
 
+_STATUS_WORDS = {
+    "same": "identical",
+    "changed": "changed",
+    "only_a": "only in A",
+    "only_b": "only in B",
+    "unknown": "cannot compare",
+}
+
+
+def _cmd_diff(args: argparse.Namespace) -> int:
+    store = _store(args)
+    try:
+        a, b = store.find_run(args.run_a), store.find_run(args.run_b)
+    except RunNotFound as exc:
+        print(f"sounding: {exc}", file=sys.stderr)
+        return 2
+    print(f"A {a.run_id}" + (f"  ({a.name})" if a.name else ""))
+    print(f"B {b.run_id}" + (f"  ({b.name})" if b.name else ""))
+    pairs = list(diff_configs(a, b, store.read_blob))
+    if not pairs:
+        print("neither run recorded config files")
+        return 0
+    width = max(len(p.role) for p in pairs)
+    differs = False
+    for pair in pairs:
+        f = pair.a or pair.b
+        path = (str(f.path) if f and f.path else "<stdin>") if f else ""
+        note = f" ({pair.reason})" if pair.reason else ""
+        print(f"  {pair.role:{width}}  {_STATUS_WORDS[pair.status]:14}  {path}{note}")
+        differs = differs or pair.status != "same"
+    if not args.stat:
+        for pair in pairs:
+            if pair.diff:
+                print()
+                for line in pair.diff:
+                    sys.stdout.write(line if line.endswith("\n") else line + "\n")
+    return 1 if differs else 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -212,6 +268,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_ls(args)
     if args.command == "show":
         return _cmd_show(args)
+    if args.command == "diff":
+        return _cmd_diff(args)
     parser.error(f"unknown command: {args.command}")
 
 

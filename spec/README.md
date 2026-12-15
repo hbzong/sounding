@@ -51,14 +51,26 @@ fingerprints are comparable only when these match.
 - **Tier 1:** hash of the first `head_bytes`, the last `tail_bytes`, and `n_samples`
   evenly spaced chunks of `sample_bytes`, in file order. NetCDF files may add a hash of
   the header (dimensions, variables, attributes) and selected global attributes.
-- **Tier 2:** hash of the full file.
+- **Tier 2:** hash of the full file (the same value as `b2sum -l 256` for
+  `blake2b_256`, or `xxh128sum` for `xxh3_128`).
+
+Scheme `sampled-v1` (the reference implementation uses `blake2b_256`, `head_bytes` =
+`tail_bytes` = 4 MiB, `n_samples` = 16, `sample_bytes` = 64 KiB): hash the file size as
+8 bytes little-endian, then
+
+- if `size <= head_bytes + tail_bytes + n_samples * sample_bytes`, the whole file;
+- otherwise the first `head_bytes`; then `n_samples` chunks of `sample_bytes` starting at
+  `head_bytes + i * (size - head_bytes - tail_bytes - sample_bytes) // (n_samples - 1)`
+  for `i = 0 … n_samples - 1`; then the last `tail_bytes`.
 
 ## File sets
 
 A `file_ref` with `"kind": "fileset"` stands for all files matching `pattern` under the
 directory `path`, with their `count`. It avoids listing thousands of per-rank or numbered
 files (e.g. SCHISM `hotstart_<rank>_<step>.nc`). Its fingerprint has the total size, the
-latest mtime, and a digest over the member digests in name order.
+latest mtime, and (tiers 1 and 2) a digest made with the members' hash function over, for
+each member in name order: its path relative to `path` in UTF-8, a zero byte, its size
+as 8 bytes little-endian, and its own digest as raw bytes.
 
 ## Metrics and events
 

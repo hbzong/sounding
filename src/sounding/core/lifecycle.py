@@ -44,6 +44,7 @@ from sounding.core.models import (
     Event,
     Execution,
     FileRef,
+    FingerprintTier,
     LogFile,
     Metric,
     ModelInfo,
@@ -249,8 +250,10 @@ class _Run:
         adapter_name: str | None,
         cwd: Path,
         environ: Mapping[str, str],
+        fingerprint_tier: FingerprintTier = 1,
     ) -> None:
         self.cmd = list(cmd)
+        self.tier = fingerprint_tier
         self.store = store
         self.cwd = cwd
         self.environ = environ
@@ -315,17 +318,17 @@ class _Run:
                 f"storing config {path}", self.store.put_blob, path.read_bytes(), default=None
             )
         if f.blob is None:
-            f.fingerprint = fingerprint_file(path)
+            f.fingerprint = fingerprint_file(path, self.tier)
         return f
 
     def _fill_ref(self, ref: FileRef) -> FileRef:
         path = self._abs(ref.path)
         ref.path = PurePosixPath(path)
         if ref.kind == "fileset" and ref.pattern:
-            fp, count = fingerprint_fileset(path, ref.pattern)
+            fp, count = fingerprint_fileset(path, ref.pattern, self.tier)
             ref.count = count
         else:
-            fp = fingerprint_file(path)
+            fp = fingerprint_file(path, self.tier)
         ref.fingerprint = fp
         ref.exists = fp is not None
         return ref
@@ -346,7 +349,11 @@ class _Run:
         if build.executable is not None:
             exe = build.executable
             exe.fingerprint = self.guard(
-                "fingerprinting executable", fingerprint_file, self._abs(exe.path), default=None
+                "fingerprinting executable",
+                fingerprint_file,
+                self._abs(exe.path),
+                self.tier,
+                default=None,
             )
         return build
 
@@ -605,6 +612,7 @@ def run(
     adapter_name: str | None = None,
     cwd: Path | None = None,
     environ: Mapping[str, str] | None = None,
+    fingerprint_tier: FingerprintTier = 1,
 ) -> RunResult:
     """Record and run ``cmd``. Returns how the command ended; never raises for sounding
     failures (only for an empty command)."""
@@ -621,6 +629,7 @@ def run(
             adapter_name=adapter_name,
             cwd=cwd or Path.cwd(),
             environ=os.environ if environ is None else environ,
+            fingerprint_tier=fingerprint_tier,
         )
     except Exception as exc:
         log.warning(

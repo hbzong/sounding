@@ -48,7 +48,7 @@ def test_fingerprint_file(tmp_path: Path) -> None:
     path.write_bytes(b"x" * 100)
     mtime_ns = 1_700_000_000_123_456_789
     os.utime(path, ns=(mtime_ns, mtime_ns))
-    fp = fingerprint_file(path)
+    fp = fingerprint_file(path, tier=0)
     assert fp is not None
     assert (fp.tier, fp.size, fp.inode) == (0, 100, path.stat().st_ino)
     assert fp.mtime == datetime(2023, 11, 14, 22, 13, 20, 123456, tzinfo=timezone.utc)
