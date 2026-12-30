@@ -34,7 +34,8 @@ _PROJECT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 def atomic_write(path: Path, data: bytes) -> None:
     """Write ``data`` to ``path`` so readers see either the old or the new content."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    # Unique per call: a signal handler may write while another write is in progress.
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.{os.urandom(4).hex()}.tmp")
     try:
         with tmp.open("wb") as fh:
             fh.write(data)

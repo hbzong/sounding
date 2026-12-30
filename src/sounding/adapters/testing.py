@@ -239,6 +239,9 @@ def check_adapter(
                 c.config_files("post_run config_files", report.config_files)
             if report.facets is not None:
                 c.encodable("post_run facets", report.facets)
+            if report.inputs is not None:
+                refined = c.list_of("post_run inputs", report.inputs, FileRef)
+                c.file_refs("post_run inputs", refined, {"in", "inout"})
 
     return c.problems
 

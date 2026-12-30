@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import os
@@ -189,6 +190,44 @@ def test_sigterm_under_slurm_is_timeout(tmp_path: Path) -> None:
     _assert_valid(record)
 
 
+def test_scheduler_sigterm_records_timeout_before_exit(tmp_path: Path) -> None:
+    """At a time limit Slurm may SIGKILL sounding soon after SIGTERM (when the batch
+    shell exits): the record must already say TIMEOUT by then."""
+    store = tmp_path / "s"
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("SLURM_", "PBS_", "LSB_"))}
+    env.update(SLURM_JOB_ID="78", SOUNDING_STORE=str(store))
+    pid_file = tmp_path / "model.pid"
+    model = (
+        "import os, signal, sys, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); "
+        "open(sys.argv[1], 'w').write(str(os.getpid())); time.sleep(60)"
+    )
+    proc = subprocess.Popen(
+        [PY, "-m", "sounding", "run", "--", PY, "-c", model, str(pid_file)],
+        cwd=tmp_path,
+        env=env,
+    )
+    try:
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline:
+            records = list(FileStore(store).iter_runs())
+            if records and records[0].status is Status.RUNNING:
+                break
+            time.sleep(0.05)
+        proc.send_signal(signal.SIGTERM)  # the model ignores it and keeps running
+        while time.monotonic() < deadline:
+            if _only_record(store).status is Status.TIMEOUT:
+                break
+            time.sleep(0.05)
+        record = _only_record(store)
+        assert record.status is Status.TIMEOUT and record.times.ended is not None
+        _assert_valid(record)
+    finally:  # SIGKILL both, as Slurm does after KillWait
+        with contextlib.suppress(OSError, ValueError):
+            os.kill(int(pid_file.read_text()), signal.SIGKILL)
+        proc.kill()
+        proc.wait(timeout=30)
+
+
 # ---------------------------------------------------- never break the model run
 
 
@@ -364,3 +403,36 @@ def test_ls_and_show(tmp_path: Path) -> None:
     missing = _cli(["show", "ZZZZZZ"], store, tmp_path)
     assert missing.returncode == 1 and b"no run matches" in missing.stderr
     assert _cli(["ls"], tmp_path / "empty", tmp_path).stderr.startswith(b"no runs in")
+
+
+def test_logs(tmp_path: Path) -> None:
+    store = tmp_path / "s"
+    model = "import sys; print('\\n'.join(map(str, range(1, 101)))); print('oops', file=sys.stderr)"
+    assert _cli(["run", "--", PY, "-c", model], store, tmp_path).returncode == 0
+    run_id = _only_record(store).run_id
+    out = _cli(["logs", run_id[-6:]], store, tmp_path)
+    assert out.returncode == 0 and out.stdout.decode().splitlines() == [
+        str(i) for i in range(1, 101)
+    ]
+    assert _cli(["logs", run_id, "-n", "2"], store, tmp_path).stdout == b"99\n100\n"
+    assert _cli(["logs", run_id, "--stderr"], store, tmp_path).stdout == b"oops\n"
+    path = Path(_cli(["logs", run_id, "--path"], store, tmp_path).stdout.decode().strip())
+    assert path.name.startswith("stdout.log.") and path.is_file()  # compressed
+    listed = _cli(["logs", run_id, "--list"], store, tmp_path).stdout.decode()
+    assert [line.split()[0] for line in listed.splitlines()] == ["stdout", "stderr"]
+    missing = _cli(["logs", run_id, "--role", "mirror"], store, tmp_path)
+    assert missing.returncode == 1 and b"saved: stdout, stderr" in missing.stderr
+
+
+def test_logs_of_an_unfinished_run(tmp_path: Path) -> None:
+    """A run killed before post-run keeps an uncompressed log its record does not list."""
+    store = tmp_path / "s"
+    assert _cli(["run", "--", PY, "-c", "print('hi')"], store, tmp_path).returncode == 0
+    record = _only_record(store)
+    run_dir = FileStore(store).run_dir(record.project, record.run_id)
+    for f in run_dir.glob("std*.log.*"):
+        f.unlink()
+    (run_dir / "stdout.log").write_bytes(b"partial\n")
+    record.logs = None
+    FileStore(store).write_run(record)
+    assert _cli(["logs", record.run_id], store, tmp_path).stdout == b"partial\n"

@@ -18,7 +18,20 @@ it). ROMS is distributed under an MIT/X style license, reproduced in
 | `bio_Fennel.in` | biology sub-script |
 | `coupling_inlet_test.in`, `roms_inlet_test.in` | coupled (ROMS + SWAN) top-level script |
 
-## Still needed
+## `logs/`
 
-Real ROMS **stdout logs** (several ROMS versions, svn-era and git-era, including a
-blow-up) for the log parser. Trim them, never write them by hand.
+Real, unedited stdout (and non-empty stderr) of ROMS 4.3, built from the commit above
+with gfortran 15 and netCDF-Fortran 4.6 (conda-forge), running the UPWELLING case
+(`roms_upwelling.in` with `NTIMES == 288`) on a Linux cluster under Slurm:
+
+| File | Run |
+|---|---|
+| `upwelling_serial.stdout` | serial (`romsS < ocean.in`), 1 model day |
+| `upwelling_mpi.stdout` | MPI, 4 ranks, `NtileI == 2`, `NtileJ == 2` |
+| `upwelling_blowup.stdout`, `.stderr` | `DT == 6000.0d0`: NaN at step 1, `Blowing-up` |
+| `upwelling_missing_varinfo.stdout`, `.stderr` | `VARNAME` pointing to a missing file |
+
+## Still wanted
+
+Logs from other ROMS versions (svn era, older git), nested/multi-grid runs and 4D-Var
+drivers. Trim real logs; never write them by hand.

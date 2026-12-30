@@ -11,12 +11,14 @@ import os
 import re
 import signal
 import sys
+from collections import deque
 from collections.abc import Sequence
 from pathlib import Path
 
 from sounding import __version__
 from sounding.core import lifecycle
 from sounding.core.configdiff import diff_configs
+from sounding.core.logfollow import LOG_SUFFIXES, LogUnreadable, open_log
 from sounding.core.models import RunRecord, format_timestamp
 from sounding.core.registry import load_adapters
 from sounding.store.base import RunNotFound
@@ -90,6 +92,19 @@ def build_parser() -> argparse.ArgumentParser:
     diff.add_argument("run_a", help="run id, or a unique prefix or suffix of it")
     diff.add_argument("run_b", help="run id, or a unique prefix or suffix of it")
     diff.add_argument("--stat", action="store_true", help="list files and their status only")
+
+    logs = sub.add_parser(
+        "logs",
+        help="print a saved log of a run (default: stdout)",
+        description="Print a log saved with a run, decompressed. Default: the model's stdout.",
+    )
+    logs.add_argument("run_id", help="run id, or a unique prefix or suffix of it")
+    which = logs.add_mutually_exclusive_group()
+    which.add_argument("--stderr", action="store_true", help="print stderr instead")
+    which.add_argument("--role", help="print another saved log, e.g. a model-written file")
+    logs.add_argument("-n", "--tail", type=int, metavar="N", help="print only the last N lines")
+    logs.add_argument("--path", action="store_true", help="print the log's path, not its content")
+    logs.add_argument("--list", action="store_true", help="list the saved logs of the run")
     return parser
 
 
@@ -201,7 +216,10 @@ def _cmd_show(args: argparse.Namespace) -> int:
         lines.append(f"exe       {record.build.executable.path}")
     for label, refs in (("configs", record.config.files if record.config else []),):
         for f in refs:
-            lines.append(f"{label:9} {f.role}: {f.path or '<stdin>'}")
+            note = "" if f.active else "  (inactive)"
+            if f.active and not f.exists:
+                note = "  (missing)"
+            lines.append(f"{label:9} {f.role}: {f.path or '<stdin>'}{note}")
     for label, frefs in (("inputs", record.inputs or []), ("outputs", record.outputs or [])):
         for r in frefs:
             mark = "" if r.exists else "  (missing)"
@@ -251,6 +269,70 @@ def _cmd_diff(args: argparse.Namespace) -> int:
     return 1 if differs else 0
 
 
+def _log_paths(run_dir: Path, record: RunRecord) -> dict[str, Path]:
+    """Saved logs by role. A run killed before post-run has uncompressed logs that its
+    record may not list yet, so also look for ``stdout.log`` / ``stderr.log`` (+ suffix)."""
+    found: dict[str, Path] = {}
+    for log in record.logs or []:
+        path = run_dir / log.ref
+        if path.is_file():
+            found[log.role] = path
+    for role in ("stdout", "stderr"):
+        if role not in found:
+            for suffix in LOG_SUFFIXES:
+                path = run_dir / f"{role}.log{suffix}"
+                if path.is_file():
+                    found[role] = path
+                    break
+    return found
+
+
+def _cmd_logs(args: argparse.Namespace) -> int:
+    store = _store(args)
+    try:
+        record = store.find_run(args.run_id)
+    except RunNotFound as exc:
+        print(f"sounding: {exc}", file=sys.stderr)
+        return 1
+    run_dir = store.run_dir(record.project, record.run_id)
+    paths = _log_paths(run_dir, record)
+    if args.list:
+        for role, path in paths.items():
+            print(f"{role:12} {path}")
+        return 0
+    role = args.role or ("stderr" if args.stderr else "stdout")
+    path = paths.get(role)
+    if path is None:
+        have = ", ".join(paths) or "none"
+        print(
+            f"sounding: run {record.run_id} has no saved {role} log (saved: {have})",
+            file=sys.stderr,
+        )
+        return 1
+    if args.path:
+        print(path)
+        return 0
+    out = sys.stdout.buffer
+    try:
+        with open_log(path) as fh:
+            if args.tail is not None:
+                out.writelines(deque(fh, maxlen=max(args.tail, 0)))
+            else:
+                while chunk := fh.read(1 << 16):
+                    out.write(chunk)
+        out.flush()
+    except LogUnreadable as exc:
+        print(f"sounding: {exc}", file=sys.stderr)
+        return 1
+    except BrokenPipeError:  # `sounding logs ID | head`
+        with contextlib.suppress(OSError):
+            os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+    except (OSError, EOFError) as exc:  # truncated .gz of a run that was killed mid-write
+        print(f"sounding: cannot read {path}: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -270,6 +352,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_show(args)
     if args.command == "diff":
         return _cmd_diff(args)
+    if args.command == "logs":
+        return _cmd_logs(args)
     parser.error(f"unknown command: {args.command}")
 
 

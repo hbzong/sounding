@@ -1,0 +1,8 @@
+ERROR STOP 
+
+Error termination. Backtrace:
+#0  0x5f4bd7d15b27 in ???
+#1  0x128eef22a1c9 in ???
+#2  0x128eef22a28a in ???
+#3  0x5f4bd7d15b54 in ???
+#4  0xffffffffffffffff in ???

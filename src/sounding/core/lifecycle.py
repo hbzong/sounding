@@ -261,6 +261,8 @@ class _Run:
         self.received: list[int] = []
         self.child: subprocess.Popen[bytes] | None = None
         self._store_ok = store is not None
+        self._saving = False
+        self._provisional_pending = False
 
         source = self.guard("stdin detection", stdin_source, default=None)
         self.ctx = RunContext(cmd=tuple(cmd), cwd=cwd, stdin=source, stdin_source=source)
@@ -292,6 +294,7 @@ class _Run:
     def _save(self, label: str) -> None:
         if self.store is None or not self._store_ok:
             return
+        self._saving = True
         try:
             self.store.write_run(self.record)
         except Exception as exc:
@@ -303,6 +306,11 @@ class _Run:
                 exc,
             )
             log.debug("traceback for %s", label, exc_info=True)
+        finally:
+            self._saving = False
+        if self._provisional_pending:
+            self._provisional_pending = False
+            self._provisional_timeout()
 
     def _snapshot_config(self, f: ConfigFile) -> ConfigFile:
         path = self.ctx.stdin if f.source == "stdin" else (self._abs(f.path) if f.path else None)
@@ -344,6 +352,14 @@ class _Run:
                 filled = ref
             out.append(filled)
         return out
+
+    def _refine_inputs(self, refs: Sequence[FileRef]) -> list[FileRef]:
+        """Keep pre-run fingerprints of inputs that stay; fingerprint new ones."""
+        before = {(r.role, str(r.path)): r for r in self.record.inputs or []}
+        kept = [before.get((r.role, str(self._abs(r.path)))) for r in refs]
+        new = [r for r, k in zip(refs, kept, strict=True) if k is None]
+        filled = iter(self._fill_refs("input", new))
+        return [k if k is not None else next(filled) for k in kept]
 
     def _fill_build(self, build: BuildInfo) -> BuildInfo:
         if build.executable is not None:
@@ -408,6 +424,40 @@ class _Run:
         if self.child is not None and self.child.poll() is None:
             with contextlib.suppress(OSError):
                 self.child.send_signal(signum)
+            if signum == signal.SIGTERM and self._under_scheduler():
+                self._provisional_timeout()
+
+    def _under_scheduler(self) -> bool:
+        ex = self.record.execution
+        return ex is not None and ex.scheduler is not None
+
+    def _provisional_timeout(self) -> None:
+        """Record TIMEOUT right away when the scheduler sends SIGTERM.
+
+        At a time limit Slurm signals every process of the job, including the batch
+        shell; when that shell exits, the remaining processes (us) may be killed before
+        the normal post-run capture. The final record overwrites this one if we live.
+        """
+        if self._saving:  # interrupted a write: redo after it (see _save)
+            self._provisional_pending = True
+            return
+        try:
+            status, detail = decide_status(
+                exit_code=None,
+                child_signal=None,
+                received_signals=[signal.SIGTERM],
+                under_scheduler=True,
+                events=[],
+            )
+            self.record.status, self.record.status_detail = status, detail
+            self.record.times.ended = utc_now()
+            if self.run_dir is not None:
+                self.record.logs = [
+                    LogFile(role=kind, ref=PurePosixPath(f"{kind}.log")) for kind in self.tees
+                ] or None
+            self._save("record (provisional TIMEOUT)")
+        except Exception:  # never raise from a signal handler
+            log.debug("provisional TIMEOUT record failed", exc_info=True)
 
     def execute(self) -> RunResult:
         previous: dict[int, Any] = {}
@@ -590,6 +640,8 @@ class _Run:
                 self.record.config.files = report.config_files
             if report.facets is not None:
                 self.record.facets = report.facets
+            if report.inputs is not None:
+                self.record.inputs = self._refine_inputs(report.inputs) or None
         self.record.status, self.record.status_detail = decide_status(
             exit_code=exit_code,
             child_signal=child_signal,

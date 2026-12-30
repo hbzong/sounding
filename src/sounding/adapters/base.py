@@ -182,6 +182,11 @@ class PostRunReport:
     facets: Facets | None = None
     """Replaces the pre-run facets."""
 
+    inputs: list[FileRef] | None = None
+    """Replaces the pre-run inputs (e.g. dropping files a ROMS run generated analytically
+    instead of reading). Inputs kept with the same role and path keep their pre-run
+    fingerprint; new ones are fingerprinted after the run."""
+
 
 @runtime_checkable
 class ModelAdapter(Protocol):

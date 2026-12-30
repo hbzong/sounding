@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-"""The ROMS adapter: input-script tree, input/output files, facets, lineage hints.
+"""The ROMS adapter: input-script tree, input/output files, facets, lineage hints, and
+the stdout parser (``log.py``).
 
-Parsing the stdout log (energy table, blow-ups, CPP options in the header) is not here
-yet: it needs real ROMS logs as test fixtures. Until then stdout and stderr are saved
-by the core and can be parsed later. ``post_run`` already uses the CPP options from a
-``roms.header`` event (``data["cpp_options"]``) when a parser provides one.
+After the run, the ``roms.header`` event from stdout decides which sub-scripts were
+active (CPP options), fills in the build (version, revision, compiler, options), drops
+inputs ROMS generated analytically (``ANA_GRID``, ``ANA_INITIAL``), adds output files
+the log reports as created, and sets ``ntasks`` from the real number of MPI nodes.
 """
 
 from __future__ import annotations
@@ -33,8 +34,9 @@ from sounding.adapters.base import (
 )
 from sounding.adapters.roms import keywords as kw
 from sounding.adapters.roms.config import InputScript, parse
+from sounding.adapters.roms.log import RomsLogParser
 from sounding.core.command import LAUNCHERS, find_executable
-from sounding.core.models import Executable, GridFacet, LineageType
+from sounding.core.models import CompilerInfo, Executable, GridFacet, LineageType, SourceInfo
 
 #: ROMS executables as built by the ROMS build scripts (M: MPI, O: OpenMP, S: serial,
 #: G: debug), and COAWST's.
@@ -45,6 +47,9 @@ _SNIFF_BYTES = 64 * 1024
 _ROMS_KEY_RE = re.compile(rb"^\s*(Ngrids|VARNAME|INPname\(\w+\))\s*==?", re.MULTILINE)
 #: ROMS truncated Julian day 0 (TIME_REF = -2).
 _TJD_EPOCH = datetime(1968, 5, 23)  # noqa: DTZ001 (model time: no zone)
+
+#: Inputs that ROMS does not read when an analytical option replaces them.
+ANALYTICAL_INPUTS = {"ANA_GRID": "grid", "ANA_INITIAL": "ini"}
 
 _PARSED_ROLES = frozenset(
     {"main", "coupling"} | {s.role for s in kw.SUBSCRIPTS.values() if s.parse}
@@ -125,14 +130,16 @@ def _mtime_ns(path: Path) -> int | None:
 
 
 def _model_datetime(when: datetime) -> str:
-    return when.strftime("%Y-%m-%dT%H:%M:%S")
+    return when.isoformat(timespec="seconds")  # strftime("%Y") drops zeros before 1000
 
 
 def _reference_time(time_ref: Any) -> datetime | None:
-    """ROMS TIME_REF: -2 truncated Julian days; yyyymmdd.dd a date; others unsupported
-    here (0: year 1 proleptic Gregorian, -1: 360-day calendar)."""
+    """ROMS TIME_REF: -2 truncated Julian days; 0 year 1 (proleptic Gregorian);
+    yyyymmdd.dd a date. -1 (360-day calendar) is not supported here."""
     if time_ref == -2:
         return _TJD_EPOCH
+    if time_ref == 0:
+        return datetime(1, 1, 1)  # noqa: DTZ001 (model time)
     if isinstance(time_ref, (int, float)) and time_ref > 10000101:
         day = int(time_ref)
         try:
@@ -442,8 +449,12 @@ class RomsAdapter:
     def log_sources(self, cfg: ParsedConfig) -> list[LogSource]:
         return [LogSource(role="stdout", kind="stdout"), LogSource(role="stderr", kind="stderr")]
 
-    def log_parser(self, cfg: ParsedConfig, source: LogSource) -> _NoParser:
-        return _NoParser()
+    def log_parser(self, cfg: ParsedConfig, source: LogSource) -> RomsLogParser | _NoParser:
+        if source.kind != "stdout":
+            return _NoParser()  # stderr holds compiler-runtime messages, not ROMS output
+        main = _scripts(cfg).get("main")
+        ref = _reference_time(main.first("TIME_REF")) if main is not None else None
+        return RomsLogParser(time_ref=ref)
 
     def lineage_hints(self, cfg: ParsedConfig) -> list[LineageHint]:
         main = _scripts(cfg).get("main")
@@ -462,23 +473,76 @@ class RomsAdapter:
 
     def post_run(self, cfg: ParsedConfig, outcome: RunOutcome) -> PostRunReport:
         report = PostRunReport(outputs=self._outputs(cfg))
-        options = self._cpp_options(outcome)
-        if options is not None:
-            report.config_files = [self._with_activity(f, options) for f in cfg.files]
-            build = self.build_info(cfg)
-            build.build_options = sorted(options)
-            build.info_source = "log"
-            report.build = build
+        header = self._header(outcome)
+        report.outputs += self._created_files(cfg, outcome, report.outputs)
+        if header is None:
+            return report
+        options = header.get("cpp_options")
+        build = self.build_info(cfg)
+        build.info_source = "log"
+        build.source = SourceInfo(
+            version=header.get("version"),
+            repository=header.get("repository"),
+            revision=header.get("revision"),
+        )
+        if header.get("compiler") or header.get("compiler_flags"):
+            build.compiler = CompilerInfo(
+                name=header.get("compiler"), flags=header.get("compiler_flags")
+            )
+        if isinstance(options, list):
+            opts = {str(o).upper() for o in options}
+            build.build_options = sorted(opts)
+            report.config_files = [self._with_activity(f, opts) for f in cfg.files]
+            dropped = {role for option, role in ANALYTICAL_INPUTS.items() if option in opts}
+            if dropped:
+                report.inputs = [r for r in self.discover_inputs(cfg) if r.role not in dropped]
+        report.build = build
+        nodes = header.get("nodes")
+        if isinstance(nodes, int):
+            report.facets = dataclasses.replace(cfg.facets, ntasks=nodes)
+        elif "threads" in header and cfg.facets.ntasks is not None:
+            report.facets = dataclasses.replace(cfg.facets, ntasks=None)  # not MPI
         return report
 
     @staticmethod
-    def _cpp_options(outcome: RunOutcome) -> set[str] | None:
+    def _header(outcome: RunOutcome) -> dict[str, Any] | None:
         for event in outcome.events:
             if event.type == "roms.header" and event.data:
-                options = event.data.get("cpp_options")
-                if isinstance(options, list):
-                    return {str(o).upper() for o in options}
+                return event.data
         return None
+
+    @staticmethod
+    def _created_files(
+        cfg: ParsedConfig, outcome: RunOutcome, known: list[FileRef]
+    ) -> list[FileRef]:
+        """Output files the log reports as created but the config did not predict."""
+        covered = {Path(r.path) for r in known}
+        covered |= {
+            Path(r.path) / m.name
+            for r in known
+            if r.kind == "fileset" and r.pattern
+            for m in Path(r.path).glob(r.pattern)
+        }
+        refs: list[FileRef] = []
+        for event in outcome.events:
+            if event.type != "file_create" or not event.data:
+                continue
+            path = _resolve(str(event.data.get("path", "")), cfg.context.cwd)
+            if path in covered or not path.is_file():
+                continue
+            covered.add(path)
+            kind = str(event.data.get("kind", "output")).split()[0].lower()
+            refs.append(
+                FileRef(
+                    role=re.sub(r"[^a-z0-9_.-]", "_", kind) or "output",
+                    path=_posix(path),
+                    direction="out",
+                    exists=True,
+                    grid=event.grid,
+                    source="log",
+                )
+            )
+        return refs
 
     @staticmethod
     def _with_activity(f: ConfigFile, options: set[str]) -> ConfigFile:

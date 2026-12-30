@@ -236,6 +236,30 @@ def replay_log(path: Path, parser: LogParser, label: str) -> Iterator[Metric | E
 # ------------------------------------------------------------------ compression
 
 
+LOG_SUFFIXES = ("", ".zst", ".gz")
+
+
+class LogUnreadable(Exception):
+    """A saved log that cannot be decompressed here (e.g. ``.zst`` without zstandard)."""
+
+
+def open_log(path: Path) -> IO[bytes]:
+    """Open a saved log for reading, decompressing ``.gz`` and ``.zst`` transparently."""
+    if path.suffix == ".gz":
+        gz: IO[bytes] = gzip.open(path, "rb")  # type: ignore[assignment]  # noqa: SIM115
+        return gz
+    if path.suffix == ".zst":
+        try:
+            import zstandard  # type: ignore[import-not-found,unused-ignore]
+        except ImportError:
+            raise LogUnreadable(
+                f"{path} is zstd-compressed: install sounding[fast] or use zstdcat"
+            ) from None
+        reader: IO[bytes] = zstandard.ZstdDecompressor().stream_reader(path.open("rb"))
+        return reader
+    return path.open("rb")
+
+
 def compress_log(src: Path, dest_base: Path) -> Path:
     """Compress ``src`` to ``dest_base`` + ``.zst`` (if zstandard is installed) or ``.gz``."""
     dest_base.parent.mkdir(parents=True, exist_ok=True)

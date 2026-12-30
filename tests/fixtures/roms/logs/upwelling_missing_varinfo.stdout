@@ -1,0 +1,21 @@
+--------------------------------------------------------------------------------
+ Model Input Parameters:  ROMS version 4.3  
+                          Tuesday - December 29, 2026 -  6:50:33 PM
+--------------------------------------------------------------------------------
+ Found Error: 05   Line: 410      Source: ROMS/Utility/yaml_parser.F, yaml_tree_create
+
+ YAML_TREE_CREATE - Unable to open input YAML file: ROMS/External/no_such_varinfo.yaml
+                    ERROR: Cannot open file 'ROMS/External/no_such_varinfo.yaml': No such file or directory
+ Found Error: 05   Line: 354      Source: ROMS/Utility/yaml_parser.F, yaml_initialize
+ Found Error: 5    Line: 892      Source: ROMS/Utility/get_metadata.F, io_metadata
+
+ IO_METADATA - Unable to create YAML object for ROMS I/O metadata file: 
+               ROMS/External/no_such_varinfo.yaml
+               Default file is located in source directory.
+ Found Error: 5    Line: 1548     Source: ROMS/Modules/mod_ncparam.Finitialize_ncparam
+ Found Error: 5    Line: 4440     Source: ROMS/Utility/read_phypar.F
+ Found Error: 5    Line: 150      Source: ROMS/Utility/inp_par.F
+ Found Error: 5    Line: 141      Source: ROMS/Drivers/nl_roms.h, ROMS_initialize
+
+Elapsed wall CPU time for each process (seconds):
+
