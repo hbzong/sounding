@@ -13,11 +13,13 @@ import signal
 import sys
 from collections import deque
 from collections.abc import Sequence
+from datetime import datetime, timezone
 from pathlib import Path
 
 from sounding import __version__
 from sounding.core import lifecycle
 from sounding.core.configdiff import diff_configs
+from sounding.core.heartbeat import Liveness, format_age, liveness, read_heartbeat
 from sounding.core.logfollow import LOG_SUFFIXES, LogUnreadable, open_log
 from sounding.core.models import RunRecord, format_timestamp
 from sounding.core.registry import load_adapters
@@ -74,6 +76,33 @@ def build_parser() -> argparse.ArgumentParser:
         help="hash inputs and outputs completely (slow for large files; default: sampled)",
     )
     run.add_argument("cmd", nargs=argparse.REMAINDER, metavar="-- COMMAND ...")
+
+    ingest = sub.add_parser(
+        "ingest",
+        usage="sounding ingest [options] [DIR] [-- COMMAND ...]",
+        help="record a run that happened without sounding",
+        description="Record a run from its directory and saved logs. Give the command the "
+        "model was launched with (after --) so the adapter can find its config. "
+        "Example: sounding ingest runs/r01 --stdout runs/r01/slurm-4417.out -- romsM ocean.in",
+    )
+    ingest.add_argument("dir", nargs="?", type=Path, default=Path(), help="run directory")
+    ingest.add_argument("-p", "--project", type=_project, default=DEFAULT_PROJECT)
+    ingest.add_argument("-n", "--name", help="human-readable label for the run")
+    ingest.add_argument(
+        "-t", "--tag", type=_tag, action="append", default=[], metavar="KEY[=VALUE]"
+    )
+    ingest.add_argument("--adapter", help="force a model adapter instead of auto-detection")
+    ingest.add_argument("--stdout", type=Path, metavar="FILE", help="saved standard output")
+    ingest.add_argument("--stderr", type=Path, metavar="FILE", help="saved standard error")
+    ingest.add_argument(
+        "--stdin", type=Path, metavar="FILE", help="the file the model read on stdin"
+    )
+    ingest.add_argument(
+        "--exit-code", type=int, metavar="N", help="the model's exit code, if known"
+    )
+    ingest.add_argument("--full-hash", action="store_true", help="hash files completely")
+    # COMMAND (after --) is split off in main(): argparse cannot combine an optional
+    # positional (DIR) with a REMAINDER one without swallowing the options in between.
 
     ls = sub.add_parser("ls", help="list recorded runs, newest first")
     ls.add_argument("-p", "--project", type=_project)
@@ -145,8 +174,57 @@ def _cmd_run(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
     return result.exit_code  # 128 + signal if we are still alive (shell convention)
 
 
+def _cmd_ingest(args: argparse.Namespace, cmd: list[str]) -> int:
+    directory: Path = args.dir
+    if not directory.is_dir():
+        print(f"sounding: {directory} is not a directory", file=sys.stderr)
+        return 2
+    logs = {}
+    for kind in ("stdout", "stderr"):
+        path: Path | None = getattr(args, kind)
+        if path is not None:
+            if not path.is_file():
+                print(f"sounding: {kind} log {path} not found", file=sys.stderr)
+                return 2
+            logs[kind] = path
+    if args.stdin is not None and not args.stdin.is_file():
+        print(f"sounding: stdin file {args.stdin} not found", file=sys.stderr)
+        return 2
+    try:
+        record = lifecycle.ingest(
+            directory,
+            store=_store(args),
+            project=args.project,
+            adapters=load_adapters(),
+            cmd=cmd,
+            stdin=args.stdin,
+            logs=logs,
+            exit_code=args.exit_code,
+            name=args.name,
+            tags=dict(args.tag) or None,
+            adapter_name=args.adapter,
+            fingerprint_tier=2 if args.full_hash else 1,
+        )
+    except lifecycle.IngestError as exc:
+        print(f"sounding: cannot ingest {directory}: {exc}", file=sys.stderr)
+        return 1
+    detail = record.status_detail.message if record.status_detail else None
+    print(
+        f"{record.run_id}  {record.status.value}  {record.model.adapter}"
+        + (f"  ({detail})" if detail else "")
+    )
+    return 0
+
+
 def _short_time(record: RunRecord) -> str:
     return record.times.created.strftime("%Y-%m-%d %H:%M")
+
+
+def _liveness(store: FileStore, record: RunRecord) -> Liveness | None:
+    try:
+        return liveness(record, store.run_dir(record.project, record.run_id))
+    except Exception:
+        return None
 
 
 def _cmd_ls(args: argparse.Namespace) -> int:
@@ -160,14 +238,25 @@ def _cmd_ls(args: argparse.Namespace) -> int:
         print(f"no runs in {store.root}", file=sys.stderr)
         return 0
     rows = [("RUN ID", "STATUS", "PROJECT", "ADAPTER", "CREATED (UTC)", "NAME")]
-    rows += [
-        (r.run_id, r.status.value, r.project, r.model.adapter, _short_time(r), r.name or "")
-        for r in records
-    ]
+    stale = 0
+    for r in records:
+        status = r.status.value
+        live = _liveness(store, r)
+        if live is not None and live.stale:
+            status += "?"
+            stale += 1
+        rows.append((r.run_id, status, r.project, r.model.adapter, _short_time(r), r.name or ""))
     widths = [max(len(row[i]) for row in rows) for i in range(len(rows[0]) - 1)]
     for row in rows:
         print(
             "  ".join(cell.ljust(w) for cell, w in zip(row, widths, strict=False)) + "  " + row[-1]
+        )
+    if stale:
+        sys.stdout.flush()  # the note comes after the table
+        print(
+            "?: no sign of life; the run probably died without finishing its record "
+            "(see sounding show)",
+            file=sys.stderr,
         )
     return 0
 
@@ -195,6 +284,9 @@ def _cmd_show(args: argparse.Namespace) -> int:
         f"model     {record.model.adapter} {record.model.adapter_version}",
         f"created   {format_timestamp(t.created)}",
     ]
+    live = _liveness(store, record)
+    if live is not None:
+        lines += _progress_lines(store, record, live)
     if t.wall_s is not None:
         lines.append(f"wall time {t.wall_s:.1f} s")
     if ex is not None:
@@ -226,8 +318,61 @@ def _cmd_show(args: argparse.Namespace) -> int:
             lines.append(
                 f"{label:9} {r.role}: {r.path}{'/' + r.pattern if r.pattern else ''}{mark}"
             )
+    for link in record.lineage or []:
+        if link.run_id:
+            target = link.run_id
+            with contextlib.suppress(Exception):
+                other = store.find_run(link.run_id)
+                target += f" ({other.name})" if other.name else ""
+            via = f"  via {link.path}" if link.path else ""
+        else:
+            target, via = str(link.path), "  (no recorded run wrote it)"
+        lines.append(f"lineage   {link.type}: {target}{via}")
     print("\n".join(lines))
     return 0
+
+
+def _last_metric(run_dir: Path) -> dict[str, object] | None:
+    """The last complete line of ``metrics.jsonl`` (read from the end: it can be large)."""
+    path = run_dir / "metrics.jsonl"
+    try:
+        with path.open("rb") as fh:
+            start = max(fh.seek(0, os.SEEK_END) - 8192, 0)
+            fh.seek(start)
+            tail = fh.read().split(b"\n")
+    except OSError:
+        return None
+    if start > 0:
+        tail = tail[1:]  # began mid-line
+    for raw in reversed(tail):
+        try:
+            data = json.loads(raw)
+        except ValueError:
+            continue  # empty, or a line still being written
+        if isinstance(data, dict):
+            return data
+    return None
+
+
+def _progress_lines(store: FileStore, record: RunRecord, live: Liveness) -> list[str]:
+    lines = []
+    if live.stale:
+        lines.append(f"          stale: {live.reason}; the run probably died")
+    run_dir = store.run_dir(record.project, record.run_id)
+    beat = read_heartbeat(run_dir) or {}
+    latest = _last_metric(run_dir) or beat  # metrics are written live; the heartbeat lags
+    parts = []
+    if isinstance(latest.get("step"), int):
+        parts.append(f"step {latest['step']}")
+    model_time = latest.get("model_time_s")
+    if isinstance(model_time, (int, float)):
+        parts.append(f"model day {model_time / 86400:.2f}")
+    if live.last_seen is not None:
+        age = (datetime.now(timezone.utc) - live.last_seen).total_seconds()
+        parts.append(f"last sign of life {format_age(max(age, 0))} ago")
+    if parts:
+        lines.append("progress  " + ", ".join(parts))
+    return lines
 
 
 _STATUS_WORDS = {
@@ -333,8 +478,28 @@ def _cmd_logs(args: argparse.Namespace) -> int:
     return 0
 
 
+def _subcommand(argv: Sequence[str]) -> str | None:
+    i = 0
+    while i < len(argv):
+        word = argv[i]
+        if word == "--":
+            return None
+        if word == "--store":  # the only global option with a separate value
+            i += 2
+            continue
+        if not word.startswith("-"):
+            return word
+        i += 1
+    return None
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
+    argv = list(sys.argv[1:] if argv is None else argv)
+    tail: list[str] = []
+    if _subcommand(argv) == "ingest" and "--" in argv:
+        cut = argv.index("--")
+        argv, tail = argv[:cut], argv[cut + 1 :]
     args = parser.parse_args(argv)
     logging.basicConfig(
         format="sounding: %(levelname)s: %(message)s",
@@ -346,6 +511,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     if args.command == "run":
         return _cmd_run(args, parser)
+    if args.command == "ingest":
+        return _cmd_ingest(args, tail)
     if args.command == "ls":
         return _cmd_ls(args)
     if args.command == "show":

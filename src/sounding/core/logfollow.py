@@ -1,16 +1,21 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Capturing and replaying model logs.
+"""Capturing, following and replaying model logs.
 
 **Capture (during the run).** :class:`StreamTee` sits between the model and the real
 stdout/stderr. The model writes into a pseudo-terminal when the real stream is a terminal
 (so it stays line-buffered and ``isatty()`` stays true) and into a pipe otherwise (the
 same buffering a redirect to a file gives). A pump thread copies every byte unchanged to
 the real stream and hands a copy to a bounded queue; a separate writer thread appends
-the queue to a raw log file. The pump never waits for the disk: when the queue is full,
-the copy for the log is dropped (and reported), never the model's output.
+the queue to a raw log file and feeds the adapter's parser. The pump never waits for the
+disk or the parser: when the queue is full, the copy is dropped (and reported), never
+the model's output.
 
-**Replay (after the run, and for ``sounding ingest``).** :func:`replay_log` splits a
-saved log into lines and feeds them to the adapter's parser. One code path for both uses.
+**Following.** :class:`FileFollower` tails a log file the model writes itself (SCHISM
+``mirror.out``, SWAN ``PRINT``), which may not exist yet at launch.
+
+**Replay (``sounding ingest``).** :func:`replay_log` feeds a saved log to a parser.
+
+All three drive the parser through :class:`LineFeeder`: one code path, live or not.
 """
 
 from __future__ import annotations
@@ -29,6 +34,7 @@ from pathlib import Path
 from typing import IO, Any
 
 from sounding.adapters.base import LogParser
+from sounding.core.fingerprint import utc_now
 from sounding.core.models import Event, Metric
 
 log = logging.getLogger("sounding.logfollow")
@@ -37,13 +43,104 @@ _CHUNK = 64 * 1024
 _QUEUE_CHUNKS = 1024  # at most ~64 MiB waiting for the disk
 #: Stop calling a parser after this many exceptions on one log.
 MAX_PARSER_ERRORS = 20
+#: A "line" longer than this (binary output, a progress bar without newlines) is cut.
+MAX_LINE_BYTES = 1024 * 1024
+#: How often a followed log file is checked for new content.
+FOLLOW_INTERVAL_S = 1.0
+
+Records = list[Metric | Event]
+
+
+class LineFeeder:
+    """Drives one :class:`LogParser` from raw bytes.
+
+    Splits bytes into lines (``\n`` or ``\r\n``; invalid UTF-8 replaced), calls
+    ``parser.feed`` per line and ``parser.close`` at the end, and passes what it returns
+    to ``emit``. With ``stamp`` (live logs), records without ``time`` get the time they
+    were read. Parser exceptions are logged once and skipped; after
+    ``MAX_PARSER_ERRORS`` the parser is abandoned. ``emit`` failures never propagate.
+    Not thread-safe: call from one thread.
+    """
+
+    def __init__(
+        self,
+        parser: LogParser,
+        label: str,
+        emit: Callable[[Records], None],
+        *,
+        stamp: bool,
+    ) -> None:
+        self.parser = parser
+        self.label = label
+        self.emit = emit
+        self.stamp = stamp
+        self.errors = 0
+        self.closed = False
+        self._pending = b""
+        self._emit_failed = False
+
+    def feed_bytes(self, data: bytes) -> None:
+        if self.closed:
+            return
+        self._pending += data
+        if b"\n" in data:
+            *lines, self._pending = self._pending.split(b"\n")
+            for raw in lines:
+                self._line(raw)
+        if len(self._pending) > MAX_LINE_BYTES:
+            raw, self._pending = self._pending, b""
+            self._line(raw)
+
+    def end_line(self) -> None:
+        """Treat buffered bytes as a complete line (the file they came from was replaced)."""
+        if self._pending and not self.closed:
+            raw, self._pending = self._pending, b""
+            self._line(raw)
+
+    def close(self) -> None:
+        if self.closed:
+            return
+        self.end_line()
+        self._call(self.parser.close)
+        self.closed = True
+
+    def _line(self, raw: bytes) -> None:
+        self._call(self.parser.feed, raw.rstrip(b"\r").decode("utf-8", errors="replace"))
+
+    def _call(self, fn: Callable[..., Records], *args: Any) -> None:
+        if self.errors >= MAX_PARSER_ERRORS:
+            return
+        try:
+            result = fn(*args)
+        except Exception as exc:
+            self.errors += 1
+            if self.errors == 1:
+                log.warning("log parser for %s failed: %s: %s", self.label, type(exc).__name__, exc)
+            elif self.errors == MAX_PARSER_ERRORS:
+                log.warning("giving up parsing %s after %d parser errors", self.label, self.errors)
+            return
+        records = [r for r in result or () if isinstance(r, (Metric, Event))]
+        if not records:
+            return
+        if self.stamp:
+            now = utc_now()
+            for r in records:
+                if r.time is None:
+                    r.time = now
+        try:
+            self.emit(records)
+        except Exception as exc:
+            if not self._emit_failed:
+                self._emit_failed = True
+                log.warning("cannot record parsed %s (%s)", self.label, exc)
 
 
 class _LogWriter:
     """Appends byte chunks to a file from its own thread; never blocks the producer."""
 
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, feeder: LineFeeder | None = None) -> None:
         self.path = path
+        self.feeder = feeder
         self.dropped_bytes = 0
         self.failed = False
         self._queue: queue.Queue[bytes | None] = queue.Queue(maxsize=_QUEUE_CHUNKS)
@@ -63,14 +160,19 @@ class _LogWriter:
             item = self._queue.get()
             if item is None:
                 break
-            if self.failed:
-                continue  # keep draining so put_nowait never fills up for good
-            try:
-                self._fh.write(item)
-                self._fh.flush()
-            except OSError as exc:
-                self.failed = True
-                log.warning("cannot write log %s (%s); the log will be incomplete", self.path, exc)
+            if not self.failed:
+                try:
+                    self._fh.write(item)
+                    self._fh.flush()
+                except OSError as exc:
+                    self.failed = True
+                    log.warning(
+                        "cannot write log %s (%s); the log will be incomplete", self.path, exc
+                    )
+            if self.feeder is not None:
+                self.feeder.feed_bytes(item)
+        if self.feeder is not None:
+            self.feeder.close()
         with contextlib.suppress(OSError):
             self._fh.close()
 
@@ -89,9 +191,9 @@ class _LogWriter:
 class StreamTee:
     """Copies one output stream of the child to ``dest_fd`` and to a raw log file."""
 
-    def __init__(self, dest_fd: int, log_path: Path) -> None:
+    def __init__(self, dest_fd: int, log_path: Path, feeder: LineFeeder | None = None) -> None:
         self.dest_fd = dest_fd
-        self.writer = _LogWriter(log_path)
+        self.writer = _LogWriter(log_path, feeder)
         self.uses_pty = False
         if os.isatty(dest_fd):
             import pty
@@ -181,6 +283,78 @@ def _write_all(fd: int, data: bytes) -> None:
         view = view[written:]
 
 
+# -------------------------------------------------------------------- following
+
+
+class FileFollower:
+    """Tails a log file the model writes itself and feeds it to a :class:`LineFeeder`.
+
+    The file may not exist at launch. A file left over from an earlier run is skipped
+    until it changes: if it is replaced or truncated, it is read from the start;
+    if it only grows, from where the old content ended.
+    """
+
+    def __init__(self, path: Path, feeder: LineFeeder, interval: float | None = None) -> None:
+        self.path = path
+        self.feeder = feeder
+        self.interval = FOLLOW_INTERVAL_S if interval is None else interval
+        self.seen = False
+        self._stop = threading.Event()
+        self._pos = 0
+        self._ino: int | None = None
+        self._stale: tuple[int, int, int] | None = None  # (inode, size, mtime_ns) at start
+        try:
+            st = path.stat()
+            self._stale = (st.st_ino, st.st_size, st.st_mtime_ns)
+        except OSError:
+            pass
+        self._thread = threading.Thread(target=self._run, name=f"sounding-follow-{path.name}")
+        self._thread.daemon = True
+
+    def start(self) -> None:
+        self._thread.start()
+
+    def stop(self, timeout: float) -> None:
+        """The model has exited: read what is left, close the parser."""
+        self._stop.set()
+        self._thread.join(timeout)
+
+    def _run(self) -> None:
+        try:
+            while not self._stop.wait(self.interval):
+                self._drain()
+            self._drain()
+        except Exception as exc:
+            log.warning("cannot follow %s (%s)", self.path, exc)
+        finally:
+            self.feeder.close()
+
+    def _drain(self) -> None:
+        try:
+            st = self.path.stat()
+        except OSError:
+            return
+        if self._stale is not None:
+            ino, size, mtime = self._stale
+            if (st.st_ino, st.st_size, st.st_mtime_ns) == (ino, size, mtime):
+                return  # still the leftover from before the run
+            self._stale = None
+            appended = st.st_ino == ino and st.st_size >= size
+            self._pos = size if appended else 0
+        if self._ino is not None and (st.st_ino != self._ino or st.st_size < self._pos):
+            self.feeder.end_line()
+            self._pos = 0  # replaced or truncated
+        self._ino = st.st_ino
+        if st.st_size <= self._pos:
+            return
+        with self.path.open("rb") as fh:
+            fh.seek(self._pos)
+            while chunk := fh.read(_CHUNK):
+                self.seen = True
+                self.feeder.feed_bytes(chunk)
+            self._pos = fh.tell()
+
+
 # ----------------------------------------------------------------------- replay
 
 
@@ -199,38 +373,18 @@ def iter_lines(chunks: Iterator[bytes]) -> Iterator[str]:
         yield pending.rstrip(b"\r").decode("utf-8", errors="replace")
 
 
-def _read_chunks(path: Path) -> Iterator[bytes]:
-    opener: Callable[..., Any] = gzip.open if path.suffix == ".gz" else open
-    with opener(path, "rb") as fh:
-        while chunk := fh.read(_CHUNK):
-            yield chunk
+def replay_log(path: Path, parser: LogParser, label: str) -> Records:
+    """Feed a saved log (plain, ``.gz`` or ``.zst``) to ``parser``; return what it emits.
 
-
-def replay_log(path: Path, parser: LogParser, label: str) -> Iterator[Metric | Event]:
-    """Feed a saved log to ``parser`` line by line; yield what it emits.
-
-    Parser exceptions are logged and skipped; after ``MAX_PARSER_ERRORS`` the parser is
-    abandoned for this log.
+    Same driver as live capture (:class:`LineFeeder`), without time stamps.
     """
-    errors = 0
-
-    def call(fn: Callable[..., list[Metric | Event]], *args: Any) -> list[Metric | Event]:
-        nonlocal errors
-        try:
-            result = fn(*args)
-        except Exception as exc:
-            errors += 1
-            if errors == 1:
-                log.warning("log parser for %s failed: %s: %s", label, type(exc).__name__, exc)
-            return []
-        return [r for r in result if isinstance(r, (Metric, Event))]
-
-    for line in iter_lines(_read_chunks(path)):
-        yield from call(parser.feed, line)
-        if errors >= MAX_PARSER_ERRORS:
-            log.warning("giving up parsing %s after %d parser errors", label, errors)
-            return
-    yield from call(parser.close)
+    out: Records = []
+    feeder = LineFeeder(parser, label, out.extend, stamp=False)
+    with open_log(path) as fh:
+        while chunk := fh.read(_CHUNK):
+            feeder.feed_bytes(chunk)
+    feeder.close()
+    return out
 
 
 # ------------------------------------------------------------------ compression

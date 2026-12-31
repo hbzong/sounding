@@ -18,7 +18,8 @@ replayed logs):
   explanatory line ROMS prints, the exit flag and the source location.
 - ``DEF_*_NF90 - creating ... file, Grid NN: name`` -> ``file_create`` events.
 - The elapsed CPU time profile -> ``timing`` event (seconds per region, per grid).
-- ``ROMS: DONE`` and the wall-clock line -> ``roms.done`` event.
+- ``ROMS: DONE`` -> ``finished`` event (a normal end, for logs without an exit code);
+  the wall-clock line -> ``roms.wall_clock``.
 """
 
 from __future__ import annotations
@@ -276,7 +277,7 @@ class RomsLogParser:
                 out += self._send_profile()
             return out
         if stripped.startswith("ROMS: DONE"):
-            out.append(Event(type="roms.done", step=self._step, message=stripped))
+            out.append(Event(type="finished", step=self._step, message=stripped))
         elif m := _WALL_RE.search(line):
             days, hours, minutes, seconds = (int(g) for g in m.groups())
             wall = ((days * 24 + hours) * 60 + minutes) * 60 + seconds

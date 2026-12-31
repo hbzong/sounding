@@ -13,6 +13,7 @@ import subprocess
 import sys
 import threading
 import time
+from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -291,7 +292,10 @@ def test_parsed_stdout_gives_metrics_events_and_status(tmp_path: Path) -> None:
     assert record.metrics_ref == PurePosixPath("metrics.jsonl")
     lines = [json.loads(x) for x in (run_dir / "metrics.jsonl").read_text().splitlines()]
     assert [m["value"] for m in lines] == [0.5, None]
-    assert lines[1]["nonfinite"] == "nan" and "time" not in lines[1]
+    assert lines[1]["nonfinite"] == "nan"
+    assert record.times.started is not None and record.times.ended is not None
+    stamped = [datetime.fromisoformat(m["time"].replace("Z", "+00:00")) for m in lines]
+    assert all(record.times.started <= t <= record.times.ended for t in stamped)  # read live
     metric_validator, event_validator = _def_validator("metric"), _def_validator("event")
     assert all(metric_validator.is_valid(m) for m in lines)
     events = [json.loads(x) for x in (run_dir / "events.jsonl").read_text().splitlines()]

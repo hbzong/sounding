@@ -26,16 +26,26 @@ import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from types import FrameType
 from typing import Any, TypeVar
 
 from sounding import __version__
-from sounding.adapters.base import LogSource, ModelAdapter, ParsedConfig, RunContext, RunOutcome
+from sounding.adapters.base import (
+    LineageHint,
+    LogSource,
+    ModelAdapter,
+    ParsedConfig,
+    RunContext,
+    RunOutcome,
+)
 from sounding.adapters.generic import GenericAdapter
 from sounding.core.fingerprint import fingerprint_file, fingerprint_fileset, utc_now
+from sounding.core.heartbeat import Heartbeat
 from sounding.core.ids import new_ulid
-from sounding.core.logfollow import StreamTee, compress_log, replay_log
+from sounding.core.lineage import PendingLink, resolve
+from sounding.core.logfollow import FileFollower, LineFeeder, StreamTee, compress_log, open_log
 from sounding.core.models import (
     BuildInfo,
     Config,
@@ -45,11 +55,13 @@ from sounding.core.models import (
     Execution,
     FileRef,
     FingerprintTier,
+    LineageLink,
     LogFile,
     Metric,
     ModelInfo,
     PlatformInfo,
     Producer,
+    ProducerMode,
     RunRecord,
     SchedulerInfo,
     Status,
@@ -229,9 +241,79 @@ def decide_status(
         name = signal.Signals(received_signals[0]).name
         if exit_code != 0:
             return Status.KILLED, StatusDetail(message=f"stopped after {name}")
+    if exit_code is None:  # ingest without a known exit code: only the logs can tell
+        if any(event.type == "finished" for event in events):
+            return Status.FINISHED, None
+        return Status.FAILED, StatusDetail(
+            message="exit code unknown and the logs show no normal end"
+        )
     if exit_code == 0:
         return Status.FINISHED, None
     return Status.FAILED, StatusDetail(message=f"exit code {exit_code}")
+
+
+# ---------------------------------------------------------------- parsed records
+
+
+class _RecordSink:
+    """Appends parsed metrics and events to the run directory, from any thread.
+
+    Keeps the events in memory (they go to ``post_run``) and the last step and model
+    time seen (for the heartbeat).
+    """
+
+    def __init__(self, run_dir: Path) -> None:
+        self.run_dir = run_dir
+        self.events: list[Event] = []
+        self.wrote: set[str] = set()
+        self.step: int | None = None
+        self.model_time_s: float | None = None
+        self._lock = threading.Lock()
+        self._files: dict[str, Any] = {}
+        self._failed: set[str] = set()
+
+    def emit(self, records: Sequence[Metric | Event]) -> None:
+        with self._lock:
+            for name, items in (
+                ("metrics.jsonl", [r for r in records if isinstance(r, Metric)]),
+                ("events.jsonl", [r for r in records if isinstance(r, Event)]),
+            ):
+                if items:
+                    self._write(name, items)
+            for r in records:
+                if isinstance(r, Event):
+                    self.events.append(r)
+                elif r.step is not None:
+                    self.step = r.step
+                    if r.model_time_s is not None:
+                        self.model_time_s = r.model_time_s
+
+    def _write(self, name: str, items: Sequence[Metric | Event]) -> None:
+        if name in self._failed:
+            return
+        lines = []
+        for item in items:
+            try:
+                lines.append(item.to_json_line() + "\n")
+            except Exception as exc:  # e.g. an adapter put non-JSON data in an event
+                log.warning("dropping unencodable %s: %s", type(item).__name__, exc)
+        try:
+            fh = self._files.get(name)
+            if fh is None:
+                fh = self._files[name] = (self.run_dir / name).open("a", encoding="utf-8")
+            fh.writelines(lines)
+            fh.flush()
+            self.wrote.add(name)
+        except OSError as exc:
+            self._failed.add(name)
+            log.warning("cannot write %s (%s); parsed records are incomplete", name, exc)
+
+    def close(self) -> None:
+        with self._lock:
+            for fh in self._files.values():
+                with contextlib.suppress(OSError):
+                    fh.close()
+            self._files.clear()
 
 
 # ---------------------------------------------------------------------- the run
@@ -251,8 +333,11 @@ class _Run:
         cwd: Path,
         environ: Mapping[str, str],
         fingerprint_tier: FingerprintTier = 1,
+        mode: ProducerMode = "run",
+        stdin: Path | None = None,
     ) -> None:
         self.cmd = list(cmd)
+        self.mode = mode
         self.tier = fingerprint_tier
         self.store = store
         self.cwd = cwd
@@ -264,8 +349,11 @@ class _Run:
         self._saving = False
         self._provisional_pending = False
 
-        source = self.guard("stdin detection", stdin_source, default=None)
-        self.ctx = RunContext(cmd=tuple(cmd), cwd=cwd, stdin=source, stdin_source=source)
+        if mode == "run":
+            source = self.guard("stdin detection", stdin_source, default=None)
+        else:
+            source = stdin
+        self.ctx = RunContext(cmd=tuple(cmd), cwd=cwd, stdin=source, stdin_source=source, mode=mode)
         fallback: ModelAdapter = GenericAdapter()
         self.adapter = self.guard(
             "adapter selection", select_adapter, self.ctx, adapters, adapter_name, default=fallback
@@ -277,12 +365,17 @@ class _Run:
             name=name,
             tags=dict(tags) if tags else None,
             model=ModelInfo(adapter=self.adapter.name, adapter_version=str(self.adapter.version)),
-            producer=Producer(name="sounding", version=__version__, mode="run"),
+            producer=Producer(name="sounding", version=__version__, mode=mode),
             times=Times(created=now),
         )
         self.cfg: ParsedConfig | None = None
         self.log_sources: list[LogSource] = []
-        self.tees: dict[str, StreamTee] = {}  # role -> tee, for stdout/stderr sources
+        self.tees: dict[str, StreamTee] = {}  # kind -> tee, for stdout/stderr sources
+        self.followers: dict[str, FileFollower] = {}  # role -> follower, for file sources
+        self.sink: _RecordSink | None = None
+        self.captured: set[str] = set()  # stdout/stderr kinds with a raw log in run_dir
+        self.pending_links: list[PendingLink] = []
+        self.heartbeat: Heartbeat | None = None
         self.run_dir: Path | None = None
 
     # -- helpers ------------------------------------------------------------
@@ -395,9 +488,61 @@ class _Run:
         self.record.execution = g("execution info", self._execution, default=None)
         no_sources: list[LogSource] = []
         self.log_sources = g("log_sources", a.log_sources, cfg, default=no_sources)
+        g("lineage hints", self._lineage_hints, cfg, default=None)
         self._save("record (CREATED)")
 
+    def _lineage_hints(self, cfg: ParsedConfig) -> None:
+        """Fingerprint each hinted file now: the model may overwrite it."""
+        known = {
+            str(r.path): r.fingerprint for r in self.record.inputs or [] if r.kind != "fileset"
+        }
+        no_hints: list[LineageHint] = []
+        hints = self.guard("lineage_hints", self.adapter.lineage_hints, cfg, default=no_hints)
+        for hint in hints:
+            path = self._abs(PurePosixPath(hint.path))
+            fp = known.get(str(path)) or self.guard(
+                f"fingerprinting {path}", fingerprint_file, path, self.tier, default=None
+            )
+            if fp is None:
+                log.debug("lineage hint %s: %s does not exist; ignored", hint.type, path)
+                continue
+            self.pending_links.append(
+                PendingLink(
+                    type=hint.type, path=PurePosixPath(path), fingerprint=fp, role=hint.role
+                )
+            )
+        self.record.lineage = [
+            LineageLink(type=p.type, path=p.path) for p in self.pending_links
+        ] or None
+
+    def _resolve_lineage(self, dropped_inputs: set[tuple[str, str]]) -> None:
+        # A hint about an input that post_run decided the model did not read (e.g. ROMS
+        # ini file under ANA_INITIAL) is no lineage.
+        self.pending_links = [
+            p for p in self.pending_links if (p.role or "", str(p.path)) not in dropped_inputs
+        ]
+        if not self.pending_links:
+            self.record.lineage = None
+            return
+        runs = self.store.iter_runs() if self.store is not None and self._store_ok else iter(())
+        self.record.lineage = (
+            resolve(
+                self.pending_links,
+                runs,
+                this_run_id=self.record.run_id,
+                created=self.record.times.created,
+            )
+            or None
+        )
+
     def _execution(self) -> Execution:
+        if self.mode != "run":  # the host, user and environment of now are not the run's
+            return Execution(
+                cwd=PurePosixPath(self.cwd),
+                command=self.cmd or None,
+                stdin=PurePosixPath(self.ctx.stdin_source) if self.ctx.stdin_source else None,
+            )
+
         def safe(fn: Callable[[], str]) -> str | None:
             try:
                 return fn()
@@ -485,12 +630,15 @@ class _Run:
                 return self._launch_failed(exc)
             for tee in self.tees.values():
                 tee.start()
+            for follower in self.followers.values():
+                follower.start()
             # Deliver signals that arrived before the child existed.
             for signum in self.received:
                 self._on_signal(signum, None)
             self.record.status = Status.RUNNING
             self.record.times.started = utc_now()
             self._save("record (RUNNING)")
+            self.guard("heartbeat", self._start_heartbeat, default=None)
             returncode = self.child.wait()
             for kind, tee in self.tees.items():
                 if not tee.join(STREAM_CLOSE_TIMEOUT_S):
@@ -498,6 +646,8 @@ class _Run:
                         "%s is still held open by a background process; its log may be incomplete",
                         kind,
                     )
+            for follower in self.followers.values():
+                follower.stop(STREAM_CLOSE_TIMEOUT_S)
         finally:
             for sig, handler in previous.items():
                 signal.signal(sig, handler)
@@ -513,33 +663,81 @@ class _Run:
 
     # -- logs -------------------------------------------------------------
 
-    def _setup_capture(self) -> None:
-        """Tee stdout/stderr into the run directory if the adapter wants them parsed."""
-        if self.store is None or not self._store_ok:
-            return
-        streams = {s.kind for s in self.log_sources if s.kind in ("stdout", "stderr")}
-        if not streams:
-            return
-        run_dir = self.store.run_dir(self.record.project, self.record.run_id)
-        run_dir.mkdir(parents=True, exist_ok=True)
-        self.run_dir = run_dir
-        dest = {"stdout": sys.stdout.fileno(), "stderr": sys.stderr.fileno()}
-        for kind in sorted(streams):
-            self.tees[kind] = StreamTee(dest[kind], run_dir / f"{kind}.log")
-
-    def _replay_logs(self) -> list[Event]:
-        """Parse every saved/model-written log, write metrics and events, keep the logs."""
+    def _ensure_run_dir(self) -> Path | None:
         if self.run_dir is None and self.store is not None and self._store_ok:
-            self.run_dir = self.store.run_dir(self.record.project, self.record.run_id)
-        if self.run_dir is None or self.cfg is None:
-            return []
-        events: list[Event] = []
+            run_dir = self.store.run_dir(self.record.project, self.record.run_id)
+            run_dir.mkdir(parents=True, exist_ok=True)
+            self.run_dir = run_dir
+        return self.run_dir
+
+    def _feeder(self, source: LogSource) -> LineFeeder | None:
+        if self.cfg is None or self.sink is None:
+            return None
+        parser = self.guard(
+            f"log_parser({source.role})", self.adapter.log_parser, self.cfg, source, default=None
+        )
+        if parser is None:
+            return None
+        return LineFeeder(parser, source.role, self.sink.emit, stamp=self.mode == "run")
+
+    def _setup_capture(self) -> None:
+        """Tee stdout/stderr into the run directory and follow model-written logs; the
+        adapter's parsers read both as the model writes them."""
+        if not self.log_sources:
+            return
+        run_dir = self._ensure_run_dir()
+        if run_dir is None:
+            return
+        self.sink = _RecordSink(run_dir)
+        dest = {"stdout": sys.stdout.fileno(), "stderr": sys.stderr.fileno()}
+        for source in self.log_sources:
+            if source.kind in dest and source.kind not in self.tees:
+                feeder = self._feeder(source)
+                self.tees[source.kind] = StreamTee(
+                    dest[source.kind], run_dir / f"{source.kind}.log", feeder
+                )
+                self.captured.add(source.kind)
+            elif source.kind == "file" and source.path is not None:
+                feeder = self._feeder(source)
+                if feeder is not None and source.role not in self.followers:
+                    path = self._abs(PurePosixPath(source.path))
+                    self.followers[source.role] = FileFollower(path, feeder)
+
+    def _start_heartbeat(self) -> None:
+        run_dir = self._ensure_run_dir()
+        if run_dir is None:
+            return
+        sink = self.sink
+
+        def info() -> dict[str, Any]:
+            if sink is None:
+                return {}
+            return {"step": sink.step, "model_time_s": sink.model_time_s}
+
+        self.heartbeat = Heartbeat(run_dir, info)
+        self.heartbeat.start()
+
+    def _save_logs(self) -> None:
+        """Compress the captured logs (and copies of model-written logs) into the run
+        directory. They were parsed live."""
+        if self.sink is not None:
+            self.sink.close()
+            for name in self.sink.wrote:
+                if name == "metrics.jsonl":
+                    self.record.metrics_ref = PurePosixPath(name)
+                else:
+                    self.record.events_ref = PurePosixPath(name)
+        if self.run_dir is None:
+            return
         saved: list[LogFile] = []
         for source in self.log_sources:
             if source.kind == "file" and source.path is not None:
                 path = self._abs(PurePosixPath(source.path))
                 raw_in_run_dir = False
-            elif source.kind in self.tees:
+                follower = self.followers.get(source.role)
+                if follower is not None and not follower.seen:
+                    continue  # not written during this run (maybe a leftover)
+            elif source.kind in self.captured:
                 path = self.run_dir / f"{source.kind}.log"
                 raw_in_run_dir = True
             else:
@@ -548,17 +746,6 @@ class _Run:
                 if raw_in_run_dir:
                     path.unlink(missing_ok=True)
                 continue
-            parser = self.guard(
-                f"log_parser({source.role})",
-                self.adapter.log_parser,
-                self.cfg,
-                source,
-                default=None,
-            )
-            if parser is not None:
-                records = list(replay_log(path, parser, source.role))
-                self._append_records(records)
-                events += [r for r in records if isinstance(r, Event)]
             base = (
                 (self.run_dir / source.role)
                 if raw_in_run_dir
@@ -582,26 +769,18 @@ class _Run:
                 if raw_in_run_dir:
                     path.unlink(missing_ok=True)
         self.record.logs = saved or None
-        return events
 
     def _append_records(self, records: Sequence[Metric | Event]) -> None:
-        if self.run_dir is None or not records:
+        """Records produced after the logs closed (``post_run`` events)."""
+        if not records or self._ensure_run_dir() is None or self.run_dir is None:
             return
-        metrics = [r for r in records if isinstance(r, Metric)]
-        events = [r for r in records if isinstance(r, Event)]
-        for name, items in (("metrics.jsonl", metrics), ("events.jsonl", events)):
-            if not items:
-                continue
-            with (self.run_dir / name).open("a", encoding="utf-8") as fh:
-                for item in items:
-                    try:
-                        fh.write(item.to_json_line() + "\n")
-                    except Exception as exc:  # e.g. an adapter put non-JSON data in an event
-                        log.warning("dropping unencodable %s: %s", type(item).__name__, exc)
-            if name == "metrics.jsonl":
-                self.record.metrics_ref = PurePosixPath(name)
-            else:
-                self.record.events_ref = PurePosixPath(name)
+        sink = _RecordSink(self.run_dir)
+        sink.emit(records)
+        sink.close()
+        if "events.jsonl" in sink.wrote:
+            self.record.events_ref = PurePosixPath("events.jsonl")
+        if "metrics.jsonl" in sink.wrote:
+            self.record.metrics_ref = PurePosixPath("metrics.jsonl")
 
     def _launch_failed(self, exc: OSError) -> RunResult:
         code = 127 if isinstance(exc, FileNotFoundError) else 126
@@ -621,14 +800,17 @@ class _Run:
         if ex is not None:
             ex.exit_code = exit_code
             ex.signal = signal.Signals(child_signal).name if child_signal else None
-        no_events: list[Event] = []
-        log_events = g("log replay", self._replay_logs, default=no_events)
+        if self.heartbeat is not None:
+            g("stopping heartbeat", self.heartbeat.stop, default=None)
+        g("saving logs", self._save_logs, default=None)
+        log_events = list(self.sink.events) if self.sink is not None else []
         outcome = RunOutcome(
             exit_code=exit_code,
             signal=signal.Signals(child_signal).name if child_signal else None,
             events=tuple(log_events),
         )
         report = g("post_run", a.post_run, self.cfg, outcome, default=None) if self.cfg else None
+        dropped_inputs: set[tuple[str, str]] = set()
         events: list[Event] = list(log_events)
         if report is not None:
             self.record.outputs = self._fill_refs("output", report.outputs) or None
@@ -641,7 +823,10 @@ class _Run:
             if report.facets is not None:
                 self.record.facets = report.facets
             if report.inputs is not None:
+                before = {(r.role, str(r.path)) for r in self.record.inputs or []}
                 self.record.inputs = self._refine_inputs(report.inputs) or None
+                after = {(r.role, str(r.path)) for r in self.record.inputs or []}
+                dropped_inputs = before - after
         self.record.status, self.record.status_detail = decide_status(
             exit_code=exit_code,
             child_signal=child_signal,
@@ -649,8 +834,51 @@ class _Run:
             under_scheduler=ex is not None and ex.scheduler is not None,
             events=events,
         )
-        self.record.times.ended = utc_now()
+        g("lineage resolution", self._resolve_lineage, dropped_inputs, default=None)
+        if self.mode == "run":
+            self.record.times.ended = utc_now()
         self._save("record (final)")
+
+    def ingest(self, logs: Mapping[str, Path], exit_code: int | None) -> None:
+        """Record a run that already happened: replay its saved logs, then post-run."""
+        run_dir = self._ensure_run_dir()
+        if run_dir is None:
+            raise OSError("cannot write to the store")
+        self.sink = _RecordSink(run_dir)
+        declared = {s.kind for s in self.log_sources}
+        for kind in sorted(set(logs) - declared):
+            log.warning(
+                "the %s adapter does not read %s; saved without parsing", self.adapter.name, kind
+            )
+        latest: float | None = None
+        for source in self.log_sources:
+            if source.kind in ("stdout", "stderr"):
+                given = logs.get(source.kind)
+                if given is None:
+                    continue
+                path = run_dir / f"{source.kind}.log"
+                with open_log(given) as fin, path.open("wb") as fout:
+                    while chunk := fin.read(1 << 16):
+                        fout.write(chunk)
+                self.captured.add(source.kind)
+                mtime = given.stat().st_mtime
+            elif source.kind == "file" and source.path is not None:
+                path = self._abs(PurePosixPath(source.path))
+                if not path.is_file():
+                    continue
+                mtime = path.stat().st_mtime
+            else:
+                continue
+            latest = mtime if latest is None else max(latest, mtime)
+            feeder = self._feeder(source)
+            if feeder is not None:
+                with path.open("rb") as fh:
+                    while chunk := fh.read(1 << 16):
+                        feeder.feed_bytes(chunk)
+                feeder.close()
+        if latest is not None:  # the last time the model wrote a log: when it ended
+            self.record.times.ended = datetime.fromtimestamp(latest, timezone.utc)
+        self.finish(exit_code, None)
 
 
 def run(
@@ -690,6 +918,57 @@ def run(
         return _run_unrecorded(cmd, cwd)
     session.guard("pre-run capture", session.prepare, default=None)
     return session.execute()
+
+
+class IngestError(Exception):
+    """The run could not be recorded."""
+
+
+def ingest(
+    directory: Path,
+    *,
+    store: Store,
+    project: str,
+    adapters: Sequence[ModelAdapter],
+    cmd: Sequence[str] = (),
+    stdin: Path | None = None,
+    logs: Mapping[str, Path] | None = None,
+    exit_code: int | None = None,
+    name: str | None = None,
+    tags: Mapping[str, str] | None = None,
+    adapter_name: str | None = None,
+    fingerprint_tier: FingerprintTier = 1,
+) -> RunRecord:
+    """Record a run that happened without sounding, from its directory and saved logs.
+
+    ``cmd`` is how the model was launched, if known (adapters use it to find the
+    config); ``stdin`` the file it read on standard input; ``logs`` maps ``stdout`` /
+    ``stderr`` to saved copies (plain, ``.gz`` or ``.zst``). Log files the model writes
+    itself are found by the adapter. Without ``exit_code`` the status comes from the
+    logs alone. Unlike ``run``, failures raise :class:`IngestError`: no model is at stake.
+    """
+    session = _Run(
+        cmd,
+        store=store,
+        project=project,
+        name=name,
+        tags=tags,
+        adapters=adapters,
+        adapter_name=adapter_name,
+        cwd=directory.resolve(),
+        environ={},
+        fingerprint_tier=fingerprint_tier,
+        mode="ingest",
+        stdin=stdin.resolve() if stdin is not None else None,
+    )
+    session.guard("pre-run capture", session.prepare, default=None)
+    try:
+        session.ingest(dict(logs or {}), exit_code)
+    except Exception as exc:
+        raise IngestError(f"{type(exc).__name__}: {exc}") from exc
+    if not session._store_ok:
+        raise IngestError("the run record could not be written")
+    return session.record
 
 
 def _run_unrecorded(cmd: Sequence[str], cwd: Path | None) -> RunResult:

@@ -95,7 +95,7 @@ def test_serial_events() -> None:
     assert timing.grid == 1 and timing.data is not None
     regions = timing.data["regions_s"]
     assert regions["Model 2D kernel"] == 4.854 and len(regions) == 19
-    assert len(_events(records, "roms.done")) == 1
+    assert len(_events(records, "finished")) == 1
     assert _events(records, "roms.wall_clock")[0].data == {"seconds": 14}
     assert not _events(records, "blowup") and not _events(records, "fatal")
 
@@ -116,7 +116,7 @@ def test_blowup() -> None:
     nan = [m.name for m in step1 if m.nonfinite == "nan"]
     assert nan == ["kinetic_energy", "potential_energy", "total_energy", "net_volume"]
     assert not _events(records, "fatal")  # "Found Error: 1" is the blow-up itself
-    assert not _events(records, "roms.done")
+    assert not _events(records, "finished")
 
 
 def test_input_error_is_fatal() -> None:

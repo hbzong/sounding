@@ -48,7 +48,8 @@ _ROMS_KEY_RE = re.compile(rb"^\s*(Ngrids|VARNAME|INPname\(\w+\))\s*==?", re.MULT
 #: ROMS truncated Julian day 0 (TIME_REF = -2).
 _TJD_EPOCH = datetime(1968, 5, 23)  # noqa: DTZ001 (model time: no zone)
 
-#: Inputs that ROMS does not read when an analytical option replaces them.
+#: Inputs that ROMS does not read when an analytical option replaces them. A restart
+#: (NRREC != 0) still reads ININAME under ANA_INITIAL (ROMS/Nonlinear/initial.F).
 ANALYTICAL_INPUTS = {"ANA_GRID": "grid", "ANA_INITIAL": "ini"}
 
 _PARSED_ROLES = frozenset(
@@ -294,6 +295,7 @@ class RomsAdapter:
         main = scripts.get("main")
         if main is not None:
             cfg.facets = self._facets(ctx, main)
+        if main is not None and ctx.mode == "run":  # ingest: every existing output counts
             cfg.state["outputs_before"] = {
                 str(p): _mtime_ns(p) for p in self._output_candidates(cfg)
             }
@@ -494,6 +496,10 @@ class RomsAdapter:
             build.build_options = sorted(opts)
             report.config_files = [self._with_activity(f, opts) for f in cfg.files]
             dropped = {role for option, role in ANALYTICAL_INPUTS.items() if option in opts}
+            main = _scripts(cfg).get("main")
+            nrrec = main.first("NRREC", 0) if main is not None else 0
+            if isinstance(nrrec, int) and nrrec != 0:
+                dropped.discard("ini")  # restarting: the file is read
             if dropped:
                 report.inputs = [r for r in self.discover_inputs(cfg) if r.role not in dropped]
         report.build = build
