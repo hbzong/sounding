@@ -1,0 +1,76 @@
+swan.exe is /tmp/user/test/swan/build/bin/swan.exe
+
+ SWAN is preparing computation
+
+ iteration    1; sweep 1
++iteration    1; sweep 2
++iteration    1; sweep 3
++iteration    1; sweep 4
+ not possible to compute, first iteration
+
+ iteration    2; sweep 1
++iteration    2; sweep 2
++iteration    2; sweep 3
++iteration    2; sweep 4
+ accuracy OK in   3.20 % of wet grid points ( 99.50 % required)
+
+ iteration    3; sweep 1
++iteration    3; sweep 2
++iteration    3; sweep 3
++iteration    3; sweep 4
+ accuracy OK in   7.59 % of wet grid points ( 99.50 % required)
+
+ iteration    4; sweep 1
++iteration    4; sweep 2
++iteration    4; sweep 3
++iteration    4; sweep 4
+ accuracy OK in  21.32 % of wet grid points ( 99.50 % required)
+
+ iteration    5; sweep 1
++iteration    5; sweep 2
++iteration    5; sweep 3
++iteration    5; sweep 4
+ accuracy OK in  53.45 % of wet grid points ( 99.50 % required)
+
+ iteration    6; sweep 1
++iteration    6; sweep 2
++iteration    6; sweep 3
++iteration    6; sweep 4
+ accuracy OK in  73.93 % of wet grid points ( 99.50 % required)
+
+ iteration    7; sweep 1
++iteration    7; sweep 2
++iteration    7; sweep 3
++iteration    7; sweep 4
+ accuracy OK in  87.99 % of wet grid points ( 99.50 % required)
+
+ iteration    8; sweep 1
++iteration    8; sweep 2
++iteration    8; sweep 3
++iteration    8; sweep 4
+ accuracy OK in  94.19 % of wet grid points ( 99.50 % required)
+
+ iteration    9; sweep 1
++iteration    9; sweep 2
++iteration    9; sweep 3
++iteration    9; sweep 4
+ accuracy OK in  98.41 % of wet grid points ( 99.50 % required)
+
+ iteration   10; sweep 1
++iteration   10; sweep 2
++iteration   10; sweep 3
++iteration   10; sweep 4
+ accuracy OK in  99.40 % of wet grid points ( 99.50 % required)
+
+ iteration   11; sweep 1
++iteration   11; sweep 2
++iteration   11; sweep 3
++iteration   11; sweep 4
+ accuracy OK in 100.00 % of wet grid points ( 99.50 % required)
+
++SWAN is processing output request    1
++SWAN is processing output request    2
++SWAN is processing output request    3
++SWAN is processing output request    4
++SWAN is processing output request    5
+  Normal end of run S01 

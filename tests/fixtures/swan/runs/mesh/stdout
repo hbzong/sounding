@@ -1,0 +1,59 @@
+
+ SWAN is preparing computation
+
+ iteration    1
+       not possible to compute accuracy, first iteration
+
+ iteration    2
+ accuracy OK in   5.63 % of wet grid points ( 99.50 % required)
+
+ iteration    3
+ accuracy OK in   4.77 % of wet grid points ( 99.50 % required)
+
+ iteration    4
+ accuracy OK in  12.99 % of wet grid points ( 99.50 % required)
+
+ iteration    5
+ accuracy OK in  24.68 % of wet grid points ( 99.50 % required)
+
+ iteration    6
+ accuracy OK in  48.49 % of wet grid points ( 99.50 % required)
+
+ iteration    7
+ accuracy OK in  66.67 % of wet grid points ( 99.50 % required)
+
+ iteration    8
+ accuracy OK in  81.82 % of wet grid points ( 99.50 % required)
+
+ iteration    9
+ accuracy OK in  88.75 % of wet grid points ( 99.50 % required)
+
+ iteration   10
+ accuracy OK in  93.08 % of wet grid points ( 99.50 % required)
+
+ iteration   11
+ accuracy OK in  93.94 % of wet grid points ( 99.50 % required)
+
+ iteration   12
+ accuracy OK in  95.68 % of wet grid points ( 99.50 % required)
+
+ iteration   13
+ accuracy OK in  96.54 % of wet grid points ( 99.50 % required)
+
+ iteration   14
+ accuracy OK in  96.97 % of wet grid points ( 99.50 % required)
+
+ iteration   15
+ accuracy OK in  97.41 % of wet grid points ( 99.50 % required)
+
+ iteration   16
+ accuracy OK in  98.71 % of wet grid points ( 99.50 % required)
+
+ iteration   17
+ accuracy OK in  99.14 % of wet grid points ( 99.50 % required)
+
+ iteration   18
+ accuracy OK in 100.00 % of wet grid points ( 99.50 % required)
+
++SWAN is processing output request    1
++SWAN is processing output request    2

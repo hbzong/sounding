@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from sounding.core import ids, lifecycle
-from sounding.core.command import find_executable, launcher_args
+from sounding.core.command import find_executable, launcher_args, launcher_ntasks
 from sounding.core.fingerprint import fingerprint_file, fingerprint_fileset
 from sounding.core.models import Event, Status
 
@@ -101,6 +101,21 @@ def test_launcher_args() -> None:
     assert launcher_args(["env", "A=1", "mpirun", "m"]) == ["mpirun", "m"]
     assert launcher_args(["./romsS"]) == ()
     assert launcher_args(["./model", "mpirun"]) == ()  # an argument, not the launcher
+
+
+def test_launcher_ntasks(tmp_path: Path) -> None:
+    model = tmp_path / "model"
+    model.write_text("#!/bin/sh\n")
+    model.chmod(0o755)
+    n = lambda *cmd: launcher_ntasks(list(cmd), tmp_path)  # noqa: E731
+    assert n("timeout", "600", "mpirun", "--bind-to", "none", "-np", "8", "./model") == 8
+    assert n("mpirun", "-n", "4", "./model") == 4
+    assert n("mpirun", "-c", "6", "./model") == 6
+    assert n("srun", "--ntasks=16", "./model") == 16
+    assert n("srun", "-c", "4", "./model") is None  # CPUs per task, not tasks
+    assert n("mpirun", "./model", "-n", "3") is None  # the model's own option
+    assert n("./model", "-np", "2") is None  # no launcher
+    assert n("mpirun", "-np", "x", "./model") is None
 
 
 def test_find_executable_uses_path() -> None:

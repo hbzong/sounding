@@ -179,6 +179,86 @@ def test_follower_reads_appended_and_replaced_files(tmp_path: Path) -> None:
     assert follower.seen and feeder.closed
 
 
+class _Collect:
+    def __init__(self) -> None:
+        self.lines: list[str] = []
+
+    def feed(self, line: str) -> list[Metric | Event]:
+        self.lines.append(line)
+        return []
+
+    def close(self) -> list[Metric | Event]:
+        return []
+
+
+def test_follower_continues_after_rename(tmp_path: Path) -> None:
+    path, final = tmp_path / "PRINT", tmp_path / "run.prt"
+    final.write_bytes(b"leftover from an earlier run\n")
+    parser = _Collect()
+    feeder = logfollow.LineFeeder(parser, "print", lambda r: None, stamp=True)
+    follower = logfollow.FileFollower(path, feeder, interval=0.02, final=final)
+    follower.start()
+    with path.open("wb") as fh:
+        fh.write(b"line 1\n")
+        fh.flush()
+        _wait_for(lambda: parser.lines == ["line 1"], "first line")
+        fh.write(b"line 2\n")  # written after the last poll, just before the rename
+    path.replace(final)
+    follower.stop(5)
+    assert parser.lines == ["line 1", "line 2"]  # no re-read, nothing lost
+    assert follower.source == final
+
+
+def test_follower_reads_a_file_renamed_before_the_first_poll(tmp_path: Path) -> None:
+    path, final = tmp_path / "PRINT", tmp_path / "run.prt"
+    parser = _Collect()
+    feeder = logfollow.LineFeeder(parser, "print", lambda r: None, stamp=True)
+    follower = logfollow.FileFollower(path, feeder, interval=60, final=final)
+    follower.start()
+    path.write_bytes(b"short run\n")
+    path.replace(final)
+    follower.stop(5)
+    assert parser.lines == ["short run"]
+
+
+class _Renamed(_Toy):
+    def log_sources(self, cfg: ParsedConfig) -> list[LogSource]:
+        return [LogSource(role="print", kind="file", path=Path("PRINT"), final_path=Path("x.prt"))]
+
+
+RENAMING_MODEL = """
+import os
+with open("PRINT", "w") as f:
+    f.write("step 1 energy 1\\nstep 2 energy 2\\n")
+os.replace("PRINT", "x.prt")
+"""
+
+
+def test_renamed_log_is_parsed_and_saved(tmp_path: Path) -> None:
+    store = FileStore(tmp_path / "s")
+    lifecycle.run(
+        [PY, "-c", RENAMING_MODEL],
+        store=store,
+        project="p",
+        adapters=[_Renamed()],
+        cwd=tmp_path,
+        environ={},
+    )
+    record, run_dir = _only(store)
+    assert [m["step"] for m in _jsonl(run_dir / "metrics.jsonl")] == [1, 2]
+    (saved,) = record.logs or []
+    assert saved.role == "print" and str(saved.source_path) == str(tmp_path / "x.prt")
+    ingested = lifecycle.ingest(tmp_path, store=store, project="p", adapters=[_Renamed()])
+    assert [log.role for log in ingested.logs or []] == ["print"]
+    rd = store.run_dir("p", ingested.run_id)
+    assert [m["step"] for m in _jsonl(rd / "metrics.jsonl")] == [1, 2]
+
+
+def test_final_path_only_for_files() -> None:
+    with pytest.raises(ValueError, match="final_path"):
+        LogSource(role="stdout", kind="stdout", final_path=Path("x"))
+
+
 def test_feeder_survives_parser_and_sink_errors(caplog: pytest.LogCaptureFixture) -> None:
     class Bad:
         def feed(self, line: str) -> list[Metric | Event]:

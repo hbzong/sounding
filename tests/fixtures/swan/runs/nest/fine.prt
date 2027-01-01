@@ -1,0 +1,831 @@
+1
+
+                    Execution started at 20270101.033042         
+
+
+
+                    ---------------------------------------
+                                     SWAN
+                    SIMULATION OF WAVES IN NEAR SHORE AREAS
+                             VERSION NUMBER 41.51AB             
+                    ---------------------------------------
+
+
+    
+ $ sounding test case: nested fine grid inside the coarse bay run (synthetic data)
+    
+ PROJ 'bay' 'N01'
+    
+ MODE NONSTATIONARY TWODIMENSIONAL
+    
+ CGRID 8000. 2000. 0. 6000. 6000. 60 60 CIRCLE 36 0.05 1.0 30
+ Resolution in sigma-space: df/f =  0.1050
+    
+ INPGRID BOTTOM 0. 0. 0. 40 20 500. 500.
+    
+ READINP BOTTOM 1. '../coarse/bay.bot' 1 0 FREE
+    
+ WIND 10. 0.
+    
+ BOUNDNEST1 NEST '../coarse/nest.bnd' CLOSED
+    
+ GEN3
+    
+ BREAKING
+    
+ FRICTION
+    
+ PROP BSBT
+    
+ BLOCK 'COMPGRID' NOHEAD 'fine.mat' LAYOUT 3 XP YP HS TM01 OUTPUT 20240101.000000 1 HR
+    
+ COMPUTE NONSTAT 20240101.000000 10 MIN 20240102.000000
+ Boundary data type SWNT processed, time:           0.
+ Time of computation ->  20240101.001000      in sec:        600.
+ Boundary data type SWNT processed, time:        1800.
+
+----------------------------------------------------------------
+                  COMPUTATIONAL PART OF SWAN
+----------------------------------------------------------------
+
+ Gridresolution       : MXC              61 MYC             61
+                      : MCGRD          3722
+                      : MSC              31 MDC             36
+                      : MTC             144
+                      : NSTATC            1 ITERMX           1
+ Propagation flags    : ITFRE             1 IREFR            1
+ Source term flags    : IBOT              1 ISURF            1
+                      : IWCAP             7 IWIND            5
+                      : ITRIAD            0 IQUAD            2
+                      : IBRAG             0 IQCM             0
+                      : IVEG              0 ITURBV           0
+                      : IMUD              0 IICE             0
+ Spatial step         : DX       0.1000E+03 DY      0.1000E+03
+ Spectral bin         : df/f     0.1050E+00 DDIR    0.1000E+02
+ Physical constants   : GRAV     0.9810E+01 RHO     0.1025E+04
+ Wind input           : WSPEED   0.1000E+02 DIR     0.0000E+00
+                      : ICEWIND  0.00
+ Tail parameters      : E(f)     0.4000E+01 E(k)    0.2500E+01
+                      : A(f)     0.5000E+01 A(k)    0.3000E+01
+ Accuracy parameters  : DREL     0.1000E-01 NPNTS   0.9950E+02
+                      : DHABS    0.5000E-02 CURVAT  0.5000E-02
+                      : GRWMX    0.1000E+00
+ Drying/flooding      : LEVEL    0.0000E+00 DEPMIN  0.5000E-01
+ The Cartesian convention for wind and wave directions is used
+ Scheme for geographic propagation is BSBT  
+ Scheme geogr. space  : PROPSC            1 ICMAX            5
+ Scheme spectral space: CSS      0.5000E+00 CDD     0.5000E+00
+ Current is off
+ Quadruplets          : IQUAD             2
+                      : LAMBDA   0.2500E+00 CNL4    0.3000E+08
+                      : CSH1     0.5500E+01 CSH2    0.8330E+00
+                      : CSH3    -0.1250E+01
+ Maximum Ursell nr for Snl4 :    0.1000E+02
+ Triads is off
+ Bragg scattering is off
+ QC scattering is off
+ Surfbeat (IEM) is off
+ JONSWAP (`73)        : GAMMA    0.3800E-01
+ Vegetation is off
+ Turbulence is off
+ Fluid mud is off
+ Dissipation by sea ice is off
+ W-cap Alves-Banner   : CDS2     0.5000E-04 BR      0.1750E-02
+ Wind drag is Wu
+ Yan/Westhuysen wind input
+ Battjes&Janssen (`78): ALPHA    0.1000E+01 GAMMA   0.7300E+00
+ Set-up is off
+ Diffraction is off
+ Janssen (`89,`90)    : ALPHA    0.1000E-01 KAPPA   0.4100E+00
+ Janssen (`89,`90)    : RHOA     0.1280E+01 RHOW    0.1025E+04
+
+ 1st and 2nd gen. wind: CF10     0.1880E+03 CF20    0.5900E+00
+                      : CF30     0.1200E+00 CF40    0.2500E+03
+                      : CF50     0.2300E-02 CF60   -0.2230E+00
+                      : CF70     0.0000E+00 CF80   -0.5600E+00
+                      : RHOAW    0.1249E-02 EDMLPM  0.3600E-02
+                      : CDRAG    0.1230E-02 UMIN    0.1000E+01
+                      : LIM_PM   0.1300E+00
+
+ not possible to compute, first iteration
+
+  ** WARNING : Differences in wave height at the boundary
+ Relative difference between input and computation >=   0.10
+                         Hs[m]      Hs[m]      Hs[-]
+     ix    iy  index   (input) (computed) (relative)
+  --------------------------------------------------
+    61    60   3721       0.33       0.28       0.14
+    61    59   3720       0.33       0.28       0.16
+    61    58   3719       0.33       0.27       0.18
+    61    57   3718       0.34       0.27       0.20
+    61    56   3717       0.34       0.27       0.21
+    61    55   3716       0.34       0.27       0.22
+    61    54   3715       0.34       0.26       0.22
+    61    53   3714       0.34       0.26       0.23
+    61    52   3713       0.34       0.26       0.23
+    61    51   3712       0.34       0.26       0.23
+    61    50   3711       0.34       0.26       0.23
+    61    49   3710       0.35       0.26       0.23
+    61    48   3709       0.35       0.27       0.24
+    61    47   3708       0.35       0.27       0.24
+    61    46   3707       0.35       0.27       0.24
+    61    45   3706       0.35       0.27       0.24
+    61    44   3705       0.35       0.27       0.24
+    61    43   3704       0.35       0.27       0.24
+    61    42   3703       0.35       0.27       0.24
+    61    41   3702       0.35       0.27       0.24
+    61    40   3701       0.35       0.27       0.24
+    61    39   3700       0.35       0.27       0.24
+    61    38   3699       0.36       0.27       0.24
+    61    37   3698       0.36       0.27       0.24
+    61    36   3697       0.36       0.27       0.24
+    61    35   3696       0.36       0.27       0.24
+    61    34   3695       0.36       0.27       0.24
+    61    33   3694       0.36       0.27       0.24
+    61    32   3693       0.36       0.27       0.24
+    61    31   3692       0.36       0.27       0.24
+    61    30   3691       0.36       0.27       0.24
+    61    29   3690       0.36       0.27       0.24
+    61    28   3689       0.36       0.27       0.24
+    61    27   3688       0.36       0.27       0.24
+    61    26   3687       0.36       0.27       0.24
+    61    25   3686       0.35       0.27       0.24
+    61    24   3685       0.35       0.27       0.24
+    61    23   3684       0.35       0.27       0.24
+    61    22   3683       0.35       0.27       0.24
+    61    21   3682       0.35       0.27       0.24
+    61    20   3681       0.35       0.27       0.24
+    61    19   3680       0.35       0.26       0.24
+    61    18   3679       0.35       0.26       0.24
+    61    17   3678       0.35       0.26       0.24
+    61    16   3677       0.35       0.26       0.24
+    61    15   3676       0.35       0.26       0.24
+    61    14   3675       0.34       0.26       0.24
+    61    13   3674       0.34       0.26       0.24
+    61    12   3673       0.34       0.26       0.24
+    61    11   3672       0.34       0.26       0.24
+    61    10   3671       0.34       0.26       0.24
+    61     9   3670       0.34       0.26       0.24
+    61     8   3669       0.34       0.26       0.24
+    61     7   3668       0.33       0.26       0.23
+    61     6   3667       0.33       0.26       0.22
+    61     5   3666       0.33       0.26       0.21
+    61     4   3665       0.33       0.26       0.20
+    61     3   3664       0.33       0.27       0.18
+    61     2   3663       0.33       0.27       0.16
+
+ Time of computation ->  20240101.002000      in sec:       1200.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.003000      in sec:       1800.
+ not possible to compute, first iteration
+
+  ** WARNING : Differences in wave height at the boundary
+ Relative difference between input and computation >=   0.10
+                         Hs[m]      Hs[m]      Hs[-]
+     ix    iy  index   (input) (computed) (relative)
+  --------------------------------------------------
+    61    57   3718       0.58       0.64       0.10
+    61    56   3717       0.58       0.64       0.10
+    61    55   3716       0.58       0.64       0.10
+    61    43   3704       0.60       0.67       0.10
+    61    42   3703       0.61       0.67       0.10
+    61    41   3702       0.61       0.67       0.10
+    61    40   3701       0.61       0.67       0.10
+    61    39   3700       0.61       0.67       0.10
+    61    38   3699       0.61       0.67       0.10
+    61    37   3698       0.61       0.67       0.10
+    61    36   3697       0.61       0.67       0.10
+    61    35   3696       0.61       0.68       0.10
+    61    34   3695       0.61       0.68       0.10
+    61    33   3694       0.61       0.68       0.10
+    61    32   3693       0.61       0.68       0.10
+    61    31   3692       0.61       0.68       0.10
+    61    30   3691       0.61       0.68       0.10
+    61    29   3690       0.61       0.68       0.10
+    61    28   3689       0.61       0.67       0.10
+    61    27   3688       0.61       0.67       0.10
+    61    26   3687       0.61       0.67       0.10
+    61    25   3686       0.61       0.67       0.10
+    61    24   3685       0.61       0.67       0.10
+    61    23   3684       0.61       0.67       0.10
+    61    22   3683       0.61       0.67       0.10
+    61    21   3682       0.60       0.67       0.10
+    61    20   3681       0.60       0.66       0.10
+    61     7   3668       0.57       0.63       0.10
+    61     6   3667       0.57       0.63       0.10
+
+ Time of computation ->  20240101.004000      in sec:       2400.
+ Boundary data type SWNT processed, time:        3600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.005000      in sec:       3000.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.010000      in sec:       3600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.011000      in sec:       4200.
+ Boundary data type SWNT processed, time:        5400.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.012000      in sec:       4800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.013000      in sec:       5400.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.014000      in sec:       6000.
+ Boundary data type SWNT processed, time:        7200.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.015000      in sec:       6600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.020000      in sec:       7200.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.021000      in sec:       7800.
+ Boundary data type SWNT processed, time:        9000.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.022000      in sec:       8400.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.023000      in sec:       9000.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.024000      in sec:       9600.
+ Boundary data type SWNT processed, time:       10800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.025000      in sec:      10200.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.030000      in sec:      10800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.031000      in sec:      11400.
+ Boundary data type SWNT processed, time:       12600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.032000      in sec:      12000.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.033000      in sec:      12600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.034000      in sec:      13200.
+ Boundary data type SWNT processed, time:       14400.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.035000      in sec:      13800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.040000      in sec:      14400.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.041000      in sec:      15000.
+ Boundary data type SWNT processed, time:       16200.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.042000      in sec:      15600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.043000      in sec:      16200.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.044000      in sec:      16800.
+ Boundary data type SWNT processed, time:       18000.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.045000      in sec:      17400.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.050000      in sec:      18000.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.051000      in sec:      18600.
+ Boundary data type SWNT processed, time:       19800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.052000      in sec:      19200.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.053000      in sec:      19800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.054000      in sec:      20400.
+ Boundary data type SWNT processed, time:       21600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.055000      in sec:      21000.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.060000      in sec:      21600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.061000      in sec:      22200.
+ Boundary data type SWNT processed, time:       23400.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.062000      in sec:      22800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.063000      in sec:      23400.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.064000      in sec:      24000.
+ Boundary data type SWNT processed, time:       25200.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.065000      in sec:      24600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.070000      in sec:      25200.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.071000      in sec:      25800.
+ Boundary data type SWNT processed, time:       27000.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.072000      in sec:      26400.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.073000      in sec:      27000.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.074000      in sec:      27600.
+ Boundary data type SWNT processed, time:       28800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.075000      in sec:      28200.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.080000      in sec:      28800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.081000      in sec:      29400.
+ Boundary data type SWNT processed, time:       30600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.082000      in sec:      30000.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.083000      in sec:      30600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.084000      in sec:      31200.
+ Boundary data type SWNT processed, time:       32400.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.085000      in sec:      31800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.090000      in sec:      32400.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.091000      in sec:      33000.
+ Boundary data type SWNT processed, time:       34200.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.092000      in sec:      33600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.093000      in sec:      34200.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.094000      in sec:      34800.
+ Boundary data type SWNT processed, time:       36000.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.095000      in sec:      35400.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.100000      in sec:      36000.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.101000      in sec:      36600.
+ Boundary data type SWNT processed, time:       37800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.102000      in sec:      37200.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.103000      in sec:      37800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.104000      in sec:      38400.
+ Boundary data type SWNT processed, time:       39600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.105000      in sec:      39000.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.110000      in sec:      39600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.111000      in sec:      40200.
+ Boundary data type SWNT processed, time:       41400.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.112000      in sec:      40800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.113000      in sec:      41400.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.114000      in sec:      42000.
+ Boundary data type SWNT processed, time:       43200.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.115000      in sec:      42600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.120000      in sec:      43200.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.121000      in sec:      43800.
+ Boundary data type SWNT processed, time:       45000.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.122000      in sec:      44400.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.123000      in sec:      45000.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.124000      in sec:      45600.
+ Boundary data type SWNT processed, time:       46800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.125000      in sec:      46200.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.130000      in sec:      46800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.131000      in sec:      47400.
+ Boundary data type SWNT processed, time:       48600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.132000      in sec:      48000.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.133000      in sec:      48600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.134000      in sec:      49200.
+ Boundary data type SWNT processed, time:       50400.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.135000      in sec:      49800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.140000      in sec:      50400.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.141000      in sec:      51000.
+ Boundary data type SWNT processed, time:       52200.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.142000      in sec:      51600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.143000      in sec:      52200.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.144000      in sec:      52800.
+ Boundary data type SWNT processed, time:       54000.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.145000      in sec:      53400.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.150000      in sec:      54000.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.151000      in sec:      54600.
+ Boundary data type SWNT processed, time:       55800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.152000      in sec:      55200.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.153000      in sec:      55800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.154000      in sec:      56400.
+ Boundary data type SWNT processed, time:       57600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.155000      in sec:      57000.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.160000      in sec:      57600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.161000      in sec:      58200.
+ Boundary data type SWNT processed, time:       59400.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.162000      in sec:      58800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.163000      in sec:      59400.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.164000      in sec:      60000.
+ Boundary data type SWNT processed, time:       61200.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.165000      in sec:      60600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.170000      in sec:      61200.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.171000      in sec:      61800.
+ Boundary data type SWNT processed, time:       63000.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.172000      in sec:      62400.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.173000      in sec:      63000.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.174000      in sec:      63600.
+ Boundary data type SWNT processed, time:       64800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.175000      in sec:      64200.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.180000      in sec:      64800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.181000      in sec:      65400.
+ Boundary data type SWNT processed, time:       66600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.182000      in sec:      66000.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.183000      in sec:      66600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.184000      in sec:      67200.
+ Boundary data type SWNT processed, time:       68400.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.185000      in sec:      67800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.190000      in sec:      68400.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.191000      in sec:      69000.
+ Boundary data type SWNT processed, time:       70200.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.192000      in sec:      69600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.193000      in sec:      70200.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.194000      in sec:      70800.
+ Boundary data type SWNT processed, time:       72000.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.195000      in sec:      71400.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.200000      in sec:      72000.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.201000      in sec:      72600.
+ Boundary data type SWNT processed, time:       73800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.202000      in sec:      73200.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.203000      in sec:      73800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.204000      in sec:      74400.
+ Boundary data type SWNT processed, time:       75600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.205000      in sec:      75000.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.210000      in sec:      75600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.211000      in sec:      76200.
+ Boundary data type SWNT processed, time:       77400.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.212000      in sec:      76800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.213000      in sec:      77400.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.214000      in sec:      78000.
+ Boundary data type SWNT processed, time:       79200.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.215000      in sec:      78600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.220000      in sec:      79200.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.221000      in sec:      79800.
+ Boundary data type SWNT processed, time:       81000.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.222000      in sec:      80400.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.223000      in sec:      81000.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.224000      in sec:      81600.
+ Boundary data type SWNT processed, time:       82800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.225000      in sec:      82200.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.230000      in sec:      82800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.231000      in sec:      83400.
+ Boundary data type SWNT processed, time:       84600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.232000      in sec:      84000.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.233000      in sec:      84600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.234000      in sec:      85200.
+ Boundary data type SWNT processed, time:       86400.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.235000      in sec:      85800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240102.000000      in sec:      86400.
+ not possible to compute, first iteration
+
+
+    
+ STOP

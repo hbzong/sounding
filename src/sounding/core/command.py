@@ -64,3 +64,26 @@ def launcher_args(cmd: Sequence[str]) -> Sequence[str]:
                 continue
             return ()
     return ()
+
+
+def launcher_ntasks(cmd: Sequence[str], cwd: Path) -> int | None:
+    """Number of MPI tasks a launcher at the front of ``cmd`` starts (``-np 8``,
+    ``-n 8``, ``--ntasks=8``), or None. Options after the model executable are the
+    model's own and are not read."""
+    args = launcher_args(cmd)
+    if not args:
+        return None
+    # mpirun's -c is a synonym for -np; srun's -c is CPUs per task
+    short = ("-n",) if Path(args[0]).name == "srun" else ("-n", "-np", "-c")
+    long = ("--n", "--np", "--ntasks")
+    for i, token in enumerate(args[1:], start=1):
+        name, eq, value = token.partition("=")
+        if eq and name in long:
+            return int(value) if value.isdigit() else None
+        if token in short or token in long:
+            following = args[i + 1] if i + 1 < len(args) else ""
+            return int(following) if following.isdigit() else None
+        program = not token.startswith("-") and Path(token).name not in LAUNCHERS | WRAPPERS
+        if program and not token.isdigit() and _resolve_executable(token, cwd):
+            return None  # reached the model
+    return None

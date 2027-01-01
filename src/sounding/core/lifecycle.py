@@ -232,7 +232,9 @@ def decide_status(
             )
     for event in events:
         if event.type == "fatal":
-            return Status.FAILED, StatusDetail(message=event.message)
+            return Status.FAILED, StatusDetail(
+                message=event.message, step=event.step, model_time_s=event.model_time_s
+            )
     if under_scheduler and signal.SIGTERM in received_signals:
         # Slurm/PBS send SIGTERM at the time limit (and on scancel; indistinguishable here).
         return Status.TIMEOUT, StatusDetail(message="SIGTERM from the batch scheduler")
@@ -719,7 +721,13 @@ class _Run:
                 feeder = self._feeder(source)
                 if feeder is not None and source.role not in self.followers:
                     path = self._abs(PurePosixPath(source.path))
-                    self.followers[source.role] = FileFollower(path, feeder)
+                    final = self._final_path(source)
+                    self.followers[source.role] = FileFollower(path, feeder, final=final)
+
+    def _final_path(self, source: LogSource) -> Path | None:
+        if source.final_path is None:
+            return None
+        return self._abs(PurePosixPath(source.final_path))
 
     def _start_heartbeat(self) -> None:
         run_dir = self._ensure_run_dir()
@@ -755,6 +763,9 @@ class _Run:
                 follower = self.followers.get(source.role)
                 if follower is not None and not follower.seen:
                     continue  # not written during this run (maybe a leftover)
+                final = self._final_path(source)
+                if final is not None and not path.is_file():
+                    path = final  # renamed when the model exited
             elif source.kind in self.captured:
                 path = self.run_dir / f"{source.kind}.log"
                 raw_in_run_dir = True
@@ -882,6 +893,9 @@ class _Run:
                 mtime = given.stat().st_mtime
             elif source.kind == "file" and source.path is not None:
                 path = self._abs(PurePosixPath(source.path))
+                final = self._final_path(source)
+                if final is not None and not path.is_file():
+                    path = final
                 if not path.is_file():
                     continue
                 mtime = path.stat().st_mtime

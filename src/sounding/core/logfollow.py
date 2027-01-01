@@ -292,24 +292,42 @@ class FileFollower:
     The file may not exist at launch. A file left over from an earlier run is skipped
     until it changes: if it is replaced or truncated, it is read from the start;
     if it only grows, from where the old content ended.
+
+    ``final`` is where the file may be renamed to when the model exits. Once ``path``
+    is gone, the follower reads on from ``final`` (from where it stopped, if it is the
+    same file). :attr:`source` is the path last read from.
     """
 
-    def __init__(self, path: Path, feeder: LineFeeder, interval: float | None = None) -> None:
+    def __init__(
+        self,
+        path: Path,
+        feeder: LineFeeder,
+        interval: float | None = None,
+        *,
+        final: Path | None = None,
+    ) -> None:
         self.path = path
+        self.final = final
         self.feeder = feeder
         self.interval = FOLLOW_INTERVAL_S if interval is None else interval
         self.seen = False
+        self.source: Path | None = None
         self._stop = threading.Event()
         self._pos = 0
         self._ino: int | None = None
-        self._stale: tuple[int, int, int] | None = None  # (inode, size, mtime_ns) at start
-        try:
-            st = path.stat()
-            self._stale = (st.st_ino, st.st_size, st.st_mtime_ns)
-        except OSError:
-            pass
+        # (inode, size, mtime_ns) of files present at start: leftovers until they change
+        self._stale: dict[Path, tuple[int, int, int]] = {}
+        for p in self._paths():
+            try:
+                st = p.stat()
+                self._stale[p] = (st.st_ino, st.st_size, st.st_mtime_ns)
+            except OSError:
+                pass
         self._thread = threading.Thread(target=self._run, name=f"sounding-follow-{path.name}")
         self._thread.daemon = True
+
+    def _paths(self) -> list[Path]:
+        return [self.path] if self.final is None else [self.path, self.final]
 
     def start(self) -> None:
         self._thread.start()
@@ -330,24 +348,33 @@ class FileFollower:
             self.feeder.close()
 
     def _drain(self) -> None:
-        try:
-            st = self.path.stat()
-        except OSError:
+        for path in self._paths():
+            try:
+                st = path.stat()
+                break
+            except OSError:
+                continue
+        else:
             return
-        if self._stale is not None:
-            ino, size, mtime = self._stale
-            if (st.st_ino, st.st_size, st.st_mtime_ns) == (ino, size, mtime):
-                return  # still the leftover from before the run
-            self._stale = None
-            appended = st.st_ino == ino and st.st_size >= size
-            self._pos = size if appended else 0
-        if self._ino is not None and (st.st_ino != self._ino or st.st_size < self._pos):
+        if st.st_ino != self._ino:  # a file we have not been reading
+            stale = self._stale.get(path)
+            if stale is not None:
+                if (st.st_ino, st.st_size, st.st_mtime_ns) == stale:
+                    return  # still the leftover from before the run
+                del self._stale[path]
+            if self._ino is not None:
+                self.feeder.end_line()
+                self._pos = 0  # replaced
+            elif stale is not None and st.st_ino == stale[0] and st.st_size >= stale[1]:
+                self._pos = stale[1]  # the leftover grew: read what was appended
+        elif st.st_size < self._pos:
             self.feeder.end_line()
-            self._pos = 0  # replaced or truncated
+            self._pos = 0  # truncated
         self._ino = st.st_ino
+        self.source = path
         if st.st_size <= self._pos:
             return
-        with self.path.open("rb") as fh:
+        with path.open("rb") as fh:
             fh.seek(self._pos)
             while chunk := fh.read(_CHUNK):
                 self.seen = True

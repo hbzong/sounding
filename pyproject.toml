@@ -43,6 +43,7 @@ generic = "sounding.adapters.generic:GenericAdapter"
 roms = "sounding.adapters.roms:RomsAdapter"
 schism = "sounding.adapters.schism:SchismAdapter"
 schism-combine = "sounding.adapters.schism:SchismCombineAdapter"
+swan = "sounding.adapters.swan:SwanAdapter"
 
 [dependency-groups]
 dev = [

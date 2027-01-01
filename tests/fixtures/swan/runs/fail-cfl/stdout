@@ -1,0 +1,11 @@
+swan.exe is /tmp/user/test/swan/build/bin/swan.exe
+
+ SWAN is preparing computation
+
++SWAN is processing output request    1
++SWAN is processing output request    2
++SWAN is processing output request    3
++time 20240101.001000   , step      1; iteration    1; sweep 1
++time 20240101.001000   , step      1; iteration    1; sweep 2
++time 20240101.001000   , step      1; iteration    1; sweep 3
++time 20240101.001000   , step      1; iteration    1; sweep 4

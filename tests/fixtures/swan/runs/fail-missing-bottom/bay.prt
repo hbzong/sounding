@@ -1,0 +1,27 @@
+1
+
+                    Execution started at 20270101.033519         
+
+
+
+                    ---------------------------------------
+                                     SWAN
+                    SIMULATION OF WAVES IN NEAR SHORE AREAS
+                             VERSION NUMBER 41.51AB             
+                    ---------------------------------------
+
+
+    
+ $ sounding test case: stationary waves in a sloping bay (synthetic data)
+    
+ PROJ 'bay' 'S01'
+    
+ MODE STATIONARY TWODIMENSIONAL
+    
+ CGRID 0. 0. 0. 20000. 10000. 80 40 CIRCLE 36 0.05 1.0 30
+ Resolution in sigma-space: df/f =  0.1050
+    
+ INPGRID BOTTOM 0. 0. 0. 40 20 500. 500.
+    
+ READINP BOTTOM 1. 'nothere.bot' 1 0 FREE
+ ** Terminating error: File cannot be opened/does not exist: nothere.bot                                                                                                                                 

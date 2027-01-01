@@ -1,0 +1,704 @@
+swan.exe is /tmp/user/test/swan/build/bin/swan.exe
+
+ SWAN is preparing computation
+
++SWAN is processing output request    1
++SWAN is processing output request    2
++SWAN is processing output request    3
++time 20240101.001000   , step      1; iteration    1; sweep 1
++time 20240101.001000   , step      1; iteration    1; sweep 2
++time 20240101.001000   , step      1; iteration    1; sweep 3
++time 20240101.001000   , step      1; iteration    1; sweep 4
++time 20240101.002000   , step      2; iteration    1; sweep 1
++time 20240101.002000   , step      2; iteration    1; sweep 2
++time 20240101.002000   , step      2; iteration    1; sweep 3
++time 20240101.002000   , step      2; iteration    1; sweep 4
++time 20240101.003000   , step      3; iteration    1; sweep 1
++time 20240101.003000   , step      3; iteration    1; sweep 2
++time 20240101.003000   , step      3; iteration    1; sweep 3
++time 20240101.003000   , step      3; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++time 20240101.004000   , step      4; iteration    1; sweep 1
++time 20240101.004000   , step      4; iteration    1; sweep 2
++time 20240101.004000   , step      4; iteration    1; sweep 3
++time 20240101.004000   , step      4; iteration    1; sweep 4
++time 20240101.005000   , step      5; iteration    1; sweep 1
++time 20240101.005000   , step      5; iteration    1; sweep 2
++time 20240101.005000   , step      5; iteration    1; sweep 3
++time 20240101.005000   , step      5; iteration    1; sweep 4
++time 20240101.010000   , step      6; iteration    1; sweep 1
++time 20240101.010000   , step      6; iteration    1; sweep 2
++time 20240101.010000   , step      6; iteration    1; sweep 3
++time 20240101.010000   , step      6; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++SWAN is processing output request    3
++time 20240101.011000   , step      7; iteration    1; sweep 1
++time 20240101.011000   , step      7; iteration    1; sweep 2
++time 20240101.011000   , step      7; iteration    1; sweep 3
++time 20240101.011000   , step      7; iteration    1; sweep 4
++time 20240101.012000   , step      8; iteration    1; sweep 1
++time 20240101.012000   , step      8; iteration    1; sweep 2
++time 20240101.012000   , step      8; iteration    1; sweep 3
++time 20240101.012000   , step      8; iteration    1; sweep 4
++time 20240101.013000   , step      9; iteration    1; sweep 1
++time 20240101.013000   , step      9; iteration    1; sweep 2
++time 20240101.013000   , step      9; iteration    1; sweep 3
++time 20240101.013000   , step      9; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++time 20240101.014000   , step     10; iteration    1; sweep 1
++time 20240101.014000   , step     10; iteration    1; sweep 2
++time 20240101.014000   , step     10; iteration    1; sweep 3
++time 20240101.014000   , step     10; iteration    1; sweep 4
++time 20240101.015000   , step     11; iteration    1; sweep 1
++time 20240101.015000   , step     11; iteration    1; sweep 2
++time 20240101.015000   , step     11; iteration    1; sweep 3
++time 20240101.015000   , step     11; iteration    1; sweep 4
++time 20240101.020000   , step     12; iteration    1; sweep 1
++time 20240101.020000   , step     12; iteration    1; sweep 2
++time 20240101.020000   , step     12; iteration    1; sweep 3
++time 20240101.020000   , step     12; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++SWAN is processing output request    3
++time 20240101.021000   , step     13; iteration    1; sweep 1
++time 20240101.021000   , step     13; iteration    1; sweep 2
++time 20240101.021000   , step     13; iteration    1; sweep 3
++time 20240101.021000   , step     13; iteration    1; sweep 4
++time 20240101.022000   , step     14; iteration    1; sweep 1
++time 20240101.022000   , step     14; iteration    1; sweep 2
++time 20240101.022000   , step     14; iteration    1; sweep 3
++time 20240101.022000   , step     14; iteration    1; sweep 4
++time 20240101.023000   , step     15; iteration    1; sweep 1
++time 20240101.023000   , step     15; iteration    1; sweep 2
++time 20240101.023000   , step     15; iteration    1; sweep 3
++time 20240101.023000   , step     15; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++time 20240101.024000   , step     16; iteration    1; sweep 1
++time 20240101.024000   , step     16; iteration    1; sweep 2
++time 20240101.024000   , step     16; iteration    1; sweep 3
++time 20240101.024000   , step     16; iteration    1; sweep 4
++time 20240101.025000   , step     17; iteration    1; sweep 1
++time 20240101.025000   , step     17; iteration    1; sweep 2
++time 20240101.025000   , step     17; iteration    1; sweep 3
++time 20240101.025000   , step     17; iteration    1; sweep 4
++time 20240101.030000   , step     18; iteration    1; sweep 1
++time 20240101.030000   , step     18; iteration    1; sweep 2
++time 20240101.030000   , step     18; iteration    1; sweep 3
++time 20240101.030000   , step     18; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++SWAN is processing output request    3
++time 20240101.031000   , step     19; iteration    1; sweep 1
++time 20240101.031000   , step     19; iteration    1; sweep 2
++time 20240101.031000   , step     19; iteration    1; sweep 3
++time 20240101.031000   , step     19; iteration    1; sweep 4
++time 20240101.032000   , step     20; iteration    1; sweep 1
++time 20240101.032000   , step     20; iteration    1; sweep 2
++time 20240101.032000   , step     20; iteration    1; sweep 3
++time 20240101.032000   , step     20; iteration    1; sweep 4
++time 20240101.033000   , step     21; iteration    1; sweep 1
++time 20240101.033000   , step     21; iteration    1; sweep 2
++time 20240101.033000   , step     21; iteration    1; sweep 3
++time 20240101.033000   , step     21; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++time 20240101.034000   , step     22; iteration    1; sweep 1
++time 20240101.034000   , step     22; iteration    1; sweep 2
++time 20240101.034000   , step     22; iteration    1; sweep 3
++time 20240101.034000   , step     22; iteration    1; sweep 4
++time 20240101.035000   , step     23; iteration    1; sweep 1
++time 20240101.035000   , step     23; iteration    1; sweep 2
++time 20240101.035000   , step     23; iteration    1; sweep 3
++time 20240101.035000   , step     23; iteration    1; sweep 4
++time 20240101.040000   , step     24; iteration    1; sweep 1
++time 20240101.040000   , step     24; iteration    1; sweep 2
++time 20240101.040000   , step     24; iteration    1; sweep 3
++time 20240101.040000   , step     24; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++SWAN is processing output request    3
++time 20240101.041000   , step     25; iteration    1; sweep 1
++time 20240101.041000   , step     25; iteration    1; sweep 2
++time 20240101.041000   , step     25; iteration    1; sweep 3
++time 20240101.041000   , step     25; iteration    1; sweep 4
++time 20240101.042000   , step     26; iteration    1; sweep 1
++time 20240101.042000   , step     26; iteration    1; sweep 2
++time 20240101.042000   , step     26; iteration    1; sweep 3
++time 20240101.042000   , step     26; iteration    1; sweep 4
++time 20240101.043000   , step     27; iteration    1; sweep 1
++time 20240101.043000   , step     27; iteration    1; sweep 2
++time 20240101.043000   , step     27; iteration    1; sweep 3
++time 20240101.043000   , step     27; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++time 20240101.044000   , step     28; iteration    1; sweep 1
++time 20240101.044000   , step     28; iteration    1; sweep 2
++time 20240101.044000   , step     28; iteration    1; sweep 3
++time 20240101.044000   , step     28; iteration    1; sweep 4
++time 20240101.045000   , step     29; iteration    1; sweep 1
++time 20240101.045000   , step     29; iteration    1; sweep 2
++time 20240101.045000   , step     29; iteration    1; sweep 3
++time 20240101.045000   , step     29; iteration    1; sweep 4
++time 20240101.050000   , step     30; iteration    1; sweep 1
++time 20240101.050000   , step     30; iteration    1; sweep 2
++time 20240101.050000   , step     30; iteration    1; sweep 3
++time 20240101.050000   , step     30; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++SWAN is processing output request    3
++time 20240101.051000   , step     31; iteration    1; sweep 1
++time 20240101.051000   , step     31; iteration    1; sweep 2
++time 20240101.051000   , step     31; iteration    1; sweep 3
++time 20240101.051000   , step     31; iteration    1; sweep 4
++time 20240101.052000   , step     32; iteration    1; sweep 1
++time 20240101.052000   , step     32; iteration    1; sweep 2
++time 20240101.052000   , step     32; iteration    1; sweep 3
++time 20240101.052000   , step     32; iteration    1; sweep 4
++time 20240101.053000   , step     33; iteration    1; sweep 1
++time 20240101.053000   , step     33; iteration    1; sweep 2
++time 20240101.053000   , step     33; iteration    1; sweep 3
++time 20240101.053000   , step     33; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++time 20240101.054000   , step     34; iteration    1; sweep 1
++time 20240101.054000   , step     34; iteration    1; sweep 2
++time 20240101.054000   , step     34; iteration    1; sweep 3
++time 20240101.054000   , step     34; iteration    1; sweep 4
++time 20240101.055000   , step     35; iteration    1; sweep 1
++time 20240101.055000   , step     35; iteration    1; sweep 2
++time 20240101.055000   , step     35; iteration    1; sweep 3
++time 20240101.055000   , step     35; iteration    1; sweep 4
++time 20240101.060000   , step     36; iteration    1; sweep 1
++time 20240101.060000   , step     36; iteration    1; sweep 2
++time 20240101.060000   , step     36; iteration    1; sweep 3
++time 20240101.060000   , step     36; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++SWAN is processing output request    3
++time 20240101.061000   , step     37; iteration    1; sweep 1
++time 20240101.061000   , step     37; iteration    1; sweep 2
++time 20240101.061000   , step     37; iteration    1; sweep 3
++time 20240101.061000   , step     37; iteration    1; sweep 4
++time 20240101.062000   , step     38; iteration    1; sweep 1
++time 20240101.062000   , step     38; iteration    1; sweep 2
++time 20240101.062000   , step     38; iteration    1; sweep 3
++time 20240101.062000   , step     38; iteration    1; sweep 4
++time 20240101.063000   , step     39; iteration    1; sweep 1
++time 20240101.063000   , step     39; iteration    1; sweep 2
++time 20240101.063000   , step     39; iteration    1; sweep 3
++time 20240101.063000   , step     39; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++time 20240101.064000   , step     40; iteration    1; sweep 1
++time 20240101.064000   , step     40; iteration    1; sweep 2
++time 20240101.064000   , step     40; iteration    1; sweep 3
++time 20240101.064000   , step     40; iteration    1; sweep 4
++time 20240101.065000   , step     41; iteration    1; sweep 1
++time 20240101.065000   , step     41; iteration    1; sweep 2
++time 20240101.065000   , step     41; iteration    1; sweep 3
++time 20240101.065000   , step     41; iteration    1; sweep 4
++time 20240101.070000   , step     42; iteration    1; sweep 1
++time 20240101.070000   , step     42; iteration    1; sweep 2
++time 20240101.070000   , step     42; iteration    1; sweep 3
++time 20240101.070000   , step     42; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++SWAN is processing output request    3
++time 20240101.071000   , step     43; iteration    1; sweep 1
++time 20240101.071000   , step     43; iteration    1; sweep 2
++time 20240101.071000   , step     43; iteration    1; sweep 3
++time 20240101.071000   , step     43; iteration    1; sweep 4
++time 20240101.072000   , step     44; iteration    1; sweep 1
++time 20240101.072000   , step     44; iteration    1; sweep 2
++time 20240101.072000   , step     44; iteration    1; sweep 3
++time 20240101.072000   , step     44; iteration    1; sweep 4
++time 20240101.073000   , step     45; iteration    1; sweep 1
++time 20240101.073000   , step     45; iteration    1; sweep 2
++time 20240101.073000   , step     45; iteration    1; sweep 3
++time 20240101.073000   , step     45; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++time 20240101.074000   , step     46; iteration    1; sweep 1
++time 20240101.074000   , step     46; iteration    1; sweep 2
++time 20240101.074000   , step     46; iteration    1; sweep 3
++time 20240101.074000   , step     46; iteration    1; sweep 4
++time 20240101.075000   , step     47; iteration    1; sweep 1
++time 20240101.075000   , step     47; iteration    1; sweep 2
++time 20240101.075000   , step     47; iteration    1; sweep 3
++time 20240101.075000   , step     47; iteration    1; sweep 4
++time 20240101.080000   , step     48; iteration    1; sweep 1
++time 20240101.080000   , step     48; iteration    1; sweep 2
++time 20240101.080000   , step     48; iteration    1; sweep 3
++time 20240101.080000   , step     48; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++SWAN is processing output request    3
++time 20240101.081000   , step     49; iteration    1; sweep 1
++time 20240101.081000   , step     49; iteration    1; sweep 2
++time 20240101.081000   , step     49; iteration    1; sweep 3
++time 20240101.081000   , step     49; iteration    1; sweep 4
++time 20240101.082000   , step     50; iteration    1; sweep 1
++time 20240101.082000   , step     50; iteration    1; sweep 2
++time 20240101.082000   , step     50; iteration    1; sweep 3
++time 20240101.082000   , step     50; iteration    1; sweep 4
++time 20240101.083000   , step     51; iteration    1; sweep 1
++time 20240101.083000   , step     51; iteration    1; sweep 2
++time 20240101.083000   , step     51; iteration    1; sweep 3
++time 20240101.083000   , step     51; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++time 20240101.084000   , step     52; iteration    1; sweep 1
++time 20240101.084000   , step     52; iteration    1; sweep 2
++time 20240101.084000   , step     52; iteration    1; sweep 3
++time 20240101.084000   , step     52; iteration    1; sweep 4
++time 20240101.085000   , step     53; iteration    1; sweep 1
++time 20240101.085000   , step     53; iteration    1; sweep 2
++time 20240101.085000   , step     53; iteration    1; sweep 3
++time 20240101.085000   , step     53; iteration    1; sweep 4
++time 20240101.090000   , step     54; iteration    1; sweep 1
++time 20240101.090000   , step     54; iteration    1; sweep 2
++time 20240101.090000   , step     54; iteration    1; sweep 3
++time 20240101.090000   , step     54; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++SWAN is processing output request    3
++time 20240101.091000   , step     55; iteration    1; sweep 1
++time 20240101.091000   , step     55; iteration    1; sweep 2
++time 20240101.091000   , step     55; iteration    1; sweep 3
++time 20240101.091000   , step     55; iteration    1; sweep 4
++time 20240101.092000   , step     56; iteration    1; sweep 1
++time 20240101.092000   , step     56; iteration    1; sweep 2
++time 20240101.092000   , step     56; iteration    1; sweep 3
++time 20240101.092000   , step     56; iteration    1; sweep 4
++time 20240101.093000   , step     57; iteration    1; sweep 1
++time 20240101.093000   , step     57; iteration    1; sweep 2
++time 20240101.093000   , step     57; iteration    1; sweep 3
++time 20240101.093000   , step     57; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++time 20240101.094000   , step     58; iteration    1; sweep 1
++time 20240101.094000   , step     58; iteration    1; sweep 2
++time 20240101.094000   , step     58; iteration    1; sweep 3
++time 20240101.094000   , step     58; iteration    1; sweep 4
++time 20240101.095000   , step     59; iteration    1; sweep 1
++time 20240101.095000   , step     59; iteration    1; sweep 2
++time 20240101.095000   , step     59; iteration    1; sweep 3
++time 20240101.095000   , step     59; iteration    1; sweep 4
++time 20240101.100000   , step     60; iteration    1; sweep 1
++time 20240101.100000   , step     60; iteration    1; sweep 2
++time 20240101.100000   , step     60; iteration    1; sweep 3
++time 20240101.100000   , step     60; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++SWAN is processing output request    3
++time 20240101.101000   , step     61; iteration    1; sweep 1
++time 20240101.101000   , step     61; iteration    1; sweep 2
++time 20240101.101000   , step     61; iteration    1; sweep 3
++time 20240101.101000   , step     61; iteration    1; sweep 4
++time 20240101.102000   , step     62; iteration    1; sweep 1
++time 20240101.102000   , step     62; iteration    1; sweep 2
++time 20240101.102000   , step     62; iteration    1; sweep 3
++time 20240101.102000   , step     62; iteration    1; sweep 4
++time 20240101.103000   , step     63; iteration    1; sweep 1
++time 20240101.103000   , step     63; iteration    1; sweep 2
++time 20240101.103000   , step     63; iteration    1; sweep 3
++time 20240101.103000   , step     63; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++time 20240101.104000   , step     64; iteration    1; sweep 1
++time 20240101.104000   , step     64; iteration    1; sweep 2
++time 20240101.104000   , step     64; iteration    1; sweep 3
++time 20240101.104000   , step     64; iteration    1; sweep 4
++time 20240101.105000   , step     65; iteration    1; sweep 1
++time 20240101.105000   , step     65; iteration    1; sweep 2
++time 20240101.105000   , step     65; iteration    1; sweep 3
++time 20240101.105000   , step     65; iteration    1; sweep 4
++time 20240101.110000   , step     66; iteration    1; sweep 1
++time 20240101.110000   , step     66; iteration    1; sweep 2
++time 20240101.110000   , step     66; iteration    1; sweep 3
++time 20240101.110000   , step     66; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++SWAN is processing output request    3
++time 20240101.111000   , step     67; iteration    1; sweep 1
++time 20240101.111000   , step     67; iteration    1; sweep 2
++time 20240101.111000   , step     67; iteration    1; sweep 3
++time 20240101.111000   , step     67; iteration    1; sweep 4
++time 20240101.112000   , step     68; iteration    1; sweep 1
++time 20240101.112000   , step     68; iteration    1; sweep 2
++time 20240101.112000   , step     68; iteration    1; sweep 3
++time 20240101.112000   , step     68; iteration    1; sweep 4
++time 20240101.113000   , step     69; iteration    1; sweep 1
++time 20240101.113000   , step     69; iteration    1; sweep 2
++time 20240101.113000   , step     69; iteration    1; sweep 3
++time 20240101.113000   , step     69; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++time 20240101.114000   , step     70; iteration    1; sweep 1
++time 20240101.114000   , step     70; iteration    1; sweep 2
++time 20240101.114000   , step     70; iteration    1; sweep 3
++time 20240101.114000   , step     70; iteration    1; sweep 4
++time 20240101.115000   , step     71; iteration    1; sweep 1
++time 20240101.115000   , step     71; iteration    1; sweep 2
++time 20240101.115000   , step     71; iteration    1; sweep 3
++time 20240101.115000   , step     71; iteration    1; sweep 4
++time 20240101.120000   , step     72; iteration    1; sweep 1
++time 20240101.120000   , step     72; iteration    1; sweep 2
++time 20240101.120000   , step     72; iteration    1; sweep 3
++time 20240101.120000   , step     72; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++SWAN is processing output request    3
++time 20240101.121000   , step     73; iteration    1; sweep 1
++time 20240101.121000   , step     73; iteration    1; sweep 2
++time 20240101.121000   , step     73; iteration    1; sweep 3
++time 20240101.121000   , step     73; iteration    1; sweep 4
++time 20240101.122000   , step     74; iteration    1; sweep 1
++time 20240101.122000   , step     74; iteration    1; sweep 2
++time 20240101.122000   , step     74; iteration    1; sweep 3
++time 20240101.122000   , step     74; iteration    1; sweep 4
++time 20240101.123000   , step     75; iteration    1; sweep 1
++time 20240101.123000   , step     75; iteration    1; sweep 2
++time 20240101.123000   , step     75; iteration    1; sweep 3
++time 20240101.123000   , step     75; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++time 20240101.124000   , step     76; iteration    1; sweep 1
++time 20240101.124000   , step     76; iteration    1; sweep 2
++time 20240101.124000   , step     76; iteration    1; sweep 3
++time 20240101.124000   , step     76; iteration    1; sweep 4
++time 20240101.125000   , step     77; iteration    1; sweep 1
++time 20240101.125000   , step     77; iteration    1; sweep 2
++time 20240101.125000   , step     77; iteration    1; sweep 3
++time 20240101.125000   , step     77; iteration    1; sweep 4
++time 20240101.130000   , step     78; iteration    1; sweep 1
++time 20240101.130000   , step     78; iteration    1; sweep 2
++time 20240101.130000   , step     78; iteration    1; sweep 3
++time 20240101.130000   , step     78; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++SWAN is processing output request    3
++time 20240101.131000   , step     79; iteration    1; sweep 1
++time 20240101.131000   , step     79; iteration    1; sweep 2
++time 20240101.131000   , step     79; iteration    1; sweep 3
++time 20240101.131000   , step     79; iteration    1; sweep 4
++time 20240101.132000   , step     80; iteration    1; sweep 1
++time 20240101.132000   , step     80; iteration    1; sweep 2
++time 20240101.132000   , step     80; iteration    1; sweep 3
++time 20240101.132000   , step     80; iteration    1; sweep 4
++time 20240101.133000   , step     81; iteration    1; sweep 1
++time 20240101.133000   , step     81; iteration    1; sweep 2
++time 20240101.133000   , step     81; iteration    1; sweep 3
++time 20240101.133000   , step     81; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++time 20240101.134000   , step     82; iteration    1; sweep 1
++time 20240101.134000   , step     82; iteration    1; sweep 2
++time 20240101.134000   , step     82; iteration    1; sweep 3
++time 20240101.134000   , step     82; iteration    1; sweep 4
++time 20240101.135000   , step     83; iteration    1; sweep 1
++time 20240101.135000   , step     83; iteration    1; sweep 2
++time 20240101.135000   , step     83; iteration    1; sweep 3
++time 20240101.135000   , step     83; iteration    1; sweep 4
++time 20240101.140000   , step     84; iteration    1; sweep 1
++time 20240101.140000   , step     84; iteration    1; sweep 2
++time 20240101.140000   , step     84; iteration    1; sweep 3
++time 20240101.140000   , step     84; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++SWAN is processing output request    3
++time 20240101.141000   , step     85; iteration    1; sweep 1
++time 20240101.141000   , step     85; iteration    1; sweep 2
++time 20240101.141000   , step     85; iteration    1; sweep 3
++time 20240101.141000   , step     85; iteration    1; sweep 4
++time 20240101.142000   , step     86; iteration    1; sweep 1
++time 20240101.142000   , step     86; iteration    1; sweep 2
++time 20240101.142000   , step     86; iteration    1; sweep 3
++time 20240101.142000   , step     86; iteration    1; sweep 4
++time 20240101.143000   , step     87; iteration    1; sweep 1
++time 20240101.143000   , step     87; iteration    1; sweep 2
++time 20240101.143000   , step     87; iteration    1; sweep 3
++time 20240101.143000   , step     87; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++time 20240101.144000   , step     88; iteration    1; sweep 1
++time 20240101.144000   , step     88; iteration    1; sweep 2
++time 20240101.144000   , step     88; iteration    1; sweep 3
++time 20240101.144000   , step     88; iteration    1; sweep 4
++time 20240101.145000   , step     89; iteration    1; sweep 1
++time 20240101.145000   , step     89; iteration    1; sweep 2
++time 20240101.145000   , step     89; iteration    1; sweep 3
++time 20240101.145000   , step     89; iteration    1; sweep 4
++time 20240101.150000   , step     90; iteration    1; sweep 1
++time 20240101.150000   , step     90; iteration    1; sweep 2
++time 20240101.150000   , step     90; iteration    1; sweep 3
++time 20240101.150000   , step     90; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++SWAN is processing output request    3
++time 20240101.151000   , step     91; iteration    1; sweep 1
++time 20240101.151000   , step     91; iteration    1; sweep 2
++time 20240101.151000   , step     91; iteration    1; sweep 3
++time 20240101.151000   , step     91; iteration    1; sweep 4
++time 20240101.152000   , step     92; iteration    1; sweep 1
++time 20240101.152000   , step     92; iteration    1; sweep 2
++time 20240101.152000   , step     92; iteration    1; sweep 3
++time 20240101.152000   , step     92; iteration    1; sweep 4
++time 20240101.153000   , step     93; iteration    1; sweep 1
++time 20240101.153000   , step     93; iteration    1; sweep 2
++time 20240101.153000   , step     93; iteration    1; sweep 3
++time 20240101.153000   , step     93; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++time 20240101.154000   , step     94; iteration    1; sweep 1
++time 20240101.154000   , step     94; iteration    1; sweep 2
++time 20240101.154000   , step     94; iteration    1; sweep 3
++time 20240101.154000   , step     94; iteration    1; sweep 4
++time 20240101.155000   , step     95; iteration    1; sweep 1
++time 20240101.155000   , step     95; iteration    1; sweep 2
++time 20240101.155000   , step     95; iteration    1; sweep 3
++time 20240101.155000   , step     95; iteration    1; sweep 4
++time 20240101.160000   , step     96; iteration    1; sweep 1
++time 20240101.160000   , step     96; iteration    1; sweep 2
++time 20240101.160000   , step     96; iteration    1; sweep 3
++time 20240101.160000   , step     96; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++SWAN is processing output request    3
++time 20240101.161000   , step     97; iteration    1; sweep 1
++time 20240101.161000   , step     97; iteration    1; sweep 2
++time 20240101.161000   , step     97; iteration    1; sweep 3
++time 20240101.161000   , step     97; iteration    1; sweep 4
++time 20240101.162000   , step     98; iteration    1; sweep 1
++time 20240101.162000   , step     98; iteration    1; sweep 2
++time 20240101.162000   , step     98; iteration    1; sweep 3
++time 20240101.162000   , step     98; iteration    1; sweep 4
++time 20240101.163000   , step     99; iteration    1; sweep 1
++time 20240101.163000   , step     99; iteration    1; sweep 2
++time 20240101.163000   , step     99; iteration    1; sweep 3
++time 20240101.163000   , step     99; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++time 20240101.164000   , step    100; iteration    1; sweep 1
++time 20240101.164000   , step    100; iteration    1; sweep 2
++time 20240101.164000   , step    100; iteration    1; sweep 3
++time 20240101.164000   , step    100; iteration    1; sweep 4
++time 20240101.165000   , step    101; iteration    1; sweep 1
++time 20240101.165000   , step    101; iteration    1; sweep 2
++time 20240101.165000   , step    101; iteration    1; sweep 3
++time 20240101.165000   , step    101; iteration    1; sweep 4
++time 20240101.170000   , step    102; iteration    1; sweep 1
++time 20240101.170000   , step    102; iteration    1; sweep 2
++time 20240101.170000   , step    102; iteration    1; sweep 3
++time 20240101.170000   , step    102; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++SWAN is processing output request    3
++time 20240101.171000   , step    103; iteration    1; sweep 1
++time 20240101.171000   , step    103; iteration    1; sweep 2
++time 20240101.171000   , step    103; iteration    1; sweep 3
++time 20240101.171000   , step    103; iteration    1; sweep 4
++time 20240101.172000   , step    104; iteration    1; sweep 1
++time 20240101.172000   , step    104; iteration    1; sweep 2
++time 20240101.172000   , step    104; iteration    1; sweep 3
++time 20240101.172000   , step    104; iteration    1; sweep 4
++time 20240101.173000   , step    105; iteration    1; sweep 1
++time 20240101.173000   , step    105; iteration    1; sweep 2
++time 20240101.173000   , step    105; iteration    1; sweep 3
++time 20240101.173000   , step    105; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++time 20240101.174000   , step    106; iteration    1; sweep 1
++time 20240101.174000   , step    106; iteration    1; sweep 2
++time 20240101.174000   , step    106; iteration    1; sweep 3
++time 20240101.174000   , step    106; iteration    1; sweep 4
++time 20240101.175000   , step    107; iteration    1; sweep 1
++time 20240101.175000   , step    107; iteration    1; sweep 2
++time 20240101.175000   , step    107; iteration    1; sweep 3
++time 20240101.175000   , step    107; iteration    1; sweep 4
++time 20240101.180000   , step    108; iteration    1; sweep 1
++time 20240101.180000   , step    108; iteration    1; sweep 2
++time 20240101.180000   , step    108; iteration    1; sweep 3
++time 20240101.180000   , step    108; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++SWAN is processing output request    3
++time 20240101.181000   , step    109; iteration    1; sweep 1
++time 20240101.181000   , step    109; iteration    1; sweep 2
++time 20240101.181000   , step    109; iteration    1; sweep 3
++time 20240101.181000   , step    109; iteration    1; sweep 4
++time 20240101.182000   , step    110; iteration    1; sweep 1
++time 20240101.182000   , step    110; iteration    1; sweep 2
++time 20240101.182000   , step    110; iteration    1; sweep 3
++time 20240101.182000   , step    110; iteration    1; sweep 4
++time 20240101.183000   , step    111; iteration    1; sweep 1
++time 20240101.183000   , step    111; iteration    1; sweep 2
++time 20240101.183000   , step    111; iteration    1; sweep 3
++time 20240101.183000   , step    111; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++time 20240101.184000   , step    112; iteration    1; sweep 1
++time 20240101.184000   , step    112; iteration    1; sweep 2
++time 20240101.184000   , step    112; iteration    1; sweep 3
++time 20240101.184000   , step    112; iteration    1; sweep 4
++time 20240101.185000   , step    113; iteration    1; sweep 1
++time 20240101.185000   , step    113; iteration    1; sweep 2
++time 20240101.185000   , step    113; iteration    1; sweep 3
++time 20240101.185000   , step    113; iteration    1; sweep 4
++time 20240101.190000   , step    114; iteration    1; sweep 1
++time 20240101.190000   , step    114; iteration    1; sweep 2
++time 20240101.190000   , step    114; iteration    1; sweep 3
++time 20240101.190000   , step    114; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++SWAN is processing output request    3
++time 20240101.191000   , step    115; iteration    1; sweep 1
++time 20240101.191000   , step    115; iteration    1; sweep 2
++time 20240101.191000   , step    115; iteration    1; sweep 3
++time 20240101.191000   , step    115; iteration    1; sweep 4
++time 20240101.192000   , step    116; iteration    1; sweep 1
++time 20240101.192000   , step    116; iteration    1; sweep 2
++time 20240101.192000   , step    116; iteration    1; sweep 3
++time 20240101.192000   , step    116; iteration    1; sweep 4
++time 20240101.193000   , step    117; iteration    1; sweep 1
++time 20240101.193000   , step    117; iteration    1; sweep 2
++time 20240101.193000   , step    117; iteration    1; sweep 3
++time 20240101.193000   , step    117; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++time 20240101.194000   , step    118; iteration    1; sweep 1
++time 20240101.194000   , step    118; iteration    1; sweep 2
++time 20240101.194000   , step    118; iteration    1; sweep 3
++time 20240101.194000   , step    118; iteration    1; sweep 4
++time 20240101.195000   , step    119; iteration    1; sweep 1
++time 20240101.195000   , step    119; iteration    1; sweep 2
++time 20240101.195000   , step    119; iteration    1; sweep 3
++time 20240101.195000   , step    119; iteration    1; sweep 4
++time 20240101.200000   , step    120; iteration    1; sweep 1
++time 20240101.200000   , step    120; iteration    1; sweep 2
++time 20240101.200000   , step    120; iteration    1; sweep 3
++time 20240101.200000   , step    120; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++SWAN is processing output request    3
++time 20240101.201000   , step    121; iteration    1; sweep 1
++time 20240101.201000   , step    121; iteration    1; sweep 2
++time 20240101.201000   , step    121; iteration    1; sweep 3
++time 20240101.201000   , step    121; iteration    1; sweep 4
++time 20240101.202000   , step    122; iteration    1; sweep 1
++time 20240101.202000   , step    122; iteration    1; sweep 2
++time 20240101.202000   , step    122; iteration    1; sweep 3
++time 20240101.202000   , step    122; iteration    1; sweep 4
++time 20240101.203000   , step    123; iteration    1; sweep 1
++time 20240101.203000   , step    123; iteration    1; sweep 2
++time 20240101.203000   , step    123; iteration    1; sweep 3
++time 20240101.203000   , step    123; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++time 20240101.204000   , step    124; iteration    1; sweep 1
++time 20240101.204000   , step    124; iteration    1; sweep 2
++time 20240101.204000   , step    124; iteration    1; sweep 3
++time 20240101.204000   , step    124; iteration    1; sweep 4
++time 20240101.205000   , step    125; iteration    1; sweep 1
++time 20240101.205000   , step    125; iteration    1; sweep 2
++time 20240101.205000   , step    125; iteration    1; sweep 3
++time 20240101.205000   , step    125; iteration    1; sweep 4
++time 20240101.210000   , step    126; iteration    1; sweep 1
++time 20240101.210000   , step    126; iteration    1; sweep 2
++time 20240101.210000   , step    126; iteration    1; sweep 3
++time 20240101.210000   , step    126; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++SWAN is processing output request    3
++time 20240101.211000   , step    127; iteration    1; sweep 1
++time 20240101.211000   , step    127; iteration    1; sweep 2
++time 20240101.211000   , step    127; iteration    1; sweep 3
++time 20240101.211000   , step    127; iteration    1; sweep 4
++time 20240101.212000   , step    128; iteration    1; sweep 1
++time 20240101.212000   , step    128; iteration    1; sweep 2
++time 20240101.212000   , step    128; iteration    1; sweep 3
++time 20240101.212000   , step    128; iteration    1; sweep 4
++time 20240101.213000   , step    129; iteration    1; sweep 1
++time 20240101.213000   , step    129; iteration    1; sweep 2
++time 20240101.213000   , step    129; iteration    1; sweep 3
++time 20240101.213000   , step    129; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++time 20240101.214000   , step    130; iteration    1; sweep 1
++time 20240101.214000   , step    130; iteration    1; sweep 2
++time 20240101.214000   , step    130; iteration    1; sweep 3
++time 20240101.214000   , step    130; iteration    1; sweep 4
++time 20240101.215000   , step    131; iteration    1; sweep 1
++time 20240101.215000   , step    131; iteration    1; sweep 2
++time 20240101.215000   , step    131; iteration    1; sweep 3
++time 20240101.215000   , step    131; iteration    1; sweep 4
++time 20240101.220000   , step    132; iteration    1; sweep 1
++time 20240101.220000   , step    132; iteration    1; sweep 2
++time 20240101.220000   , step    132; iteration    1; sweep 3
++time 20240101.220000   , step    132; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++SWAN is processing output request    3
++time 20240101.221000   , step    133; iteration    1; sweep 1
++time 20240101.221000   , step    133; iteration    1; sweep 2
++time 20240101.221000   , step    133; iteration    1; sweep 3
++time 20240101.221000   , step    133; iteration    1; sweep 4
++time 20240101.222000   , step    134; iteration    1; sweep 1
++time 20240101.222000   , step    134; iteration    1; sweep 2
++time 20240101.222000   , step    134; iteration    1; sweep 3
++time 20240101.222000   , step    134; iteration    1; sweep 4
++time 20240101.223000   , step    135; iteration    1; sweep 1
++time 20240101.223000   , step    135; iteration    1; sweep 2
++time 20240101.223000   , step    135; iteration    1; sweep 3
++time 20240101.223000   , step    135; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++time 20240101.224000   , step    136; iteration    1; sweep 1
++time 20240101.224000   , step    136; iteration    1; sweep 2
++time 20240101.224000   , step    136; iteration    1; sweep 3
++time 20240101.224000   , step    136; iteration    1; sweep 4
++time 20240101.225000   , step    137; iteration    1; sweep 1
++time 20240101.225000   , step    137; iteration    1; sweep 2
++time 20240101.225000   , step    137; iteration    1; sweep 3
++time 20240101.225000   , step    137; iteration    1; sweep 4
++time 20240101.230000   , step    138; iteration    1; sweep 1
++time 20240101.230000   , step    138; iteration    1; sweep 2
++time 20240101.230000   , step    138; iteration    1; sweep 3
++time 20240101.230000   , step    138; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++SWAN is processing output request    3
++time 20240101.231000   , step    139; iteration    1; sweep 1
++time 20240101.231000   , step    139; iteration    1; sweep 2
++time 20240101.231000   , step    139; iteration    1; sweep 3
++time 20240101.231000   , step    139; iteration    1; sweep 4
++time 20240101.232000   , step    140; iteration    1; sweep 1
++time 20240101.232000   , step    140; iteration    1; sweep 2
++time 20240101.232000   , step    140; iteration    1; sweep 3
++time 20240101.232000   , step    140; iteration    1; sweep 4
++time 20240101.233000   , step    141; iteration    1; sweep 1
++time 20240101.233000   , step    141; iteration    1; sweep 2
++time 20240101.233000   , step    141; iteration    1; sweep 3
++time 20240101.233000   , step    141; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++time 20240101.234000   , step    142; iteration    1; sweep 1
++time 20240101.234000   , step    142; iteration    1; sweep 2
++time 20240101.234000   , step    142; iteration    1; sweep 3
++time 20240101.234000   , step    142; iteration    1; sweep 4
++time 20240101.235000   , step    143; iteration    1; sweep 1
++time 20240101.235000   , step    143; iteration    1; sweep 2
++time 20240101.235000   , step    143; iteration    1; sweep 3
++time 20240101.235000   , step    143; iteration    1; sweep 4
++time 20240102.000000   , step    144; iteration    1; sweep 1
++time 20240102.000000   , step    144; iteration    1; sweep 2
++time 20240102.000000   , step    144; iteration    1; sweep 3
++time 20240102.000000   , step    144; iteration    1; sweep 4
++SWAN is processing output request    1
++SWAN is processing output request    2
++SWAN is processing output request    3
+  Normal end of run C01 

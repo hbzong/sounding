@@ -124,9 +124,16 @@ class LogSource:
     """For ``kind="file"``: the log file, absolute or relative to the run's cwd. It may
     not exist yet when the model starts."""
 
+    final_path: Path | None = None
+    """For ``kind="file"``: where the file ends up if it is renamed when the model exits
+    (SWAN's ``swanrun`` renames ``PRINT`` to ``<name>.prt``). The core keeps following
+    the file there and saves it from there once ``path`` is gone."""
+
     def __post_init__(self) -> None:
         if (self.kind == "file") != (self.path is not None):
             raise ValueError("LogSource: 'path' is required for kind='file' and only then")
+        if self.final_path is not None and self.kind != "file":
+            raise ValueError("LogSource: 'final_path' is only for kind='file'")
 
 
 @runtime_checkable

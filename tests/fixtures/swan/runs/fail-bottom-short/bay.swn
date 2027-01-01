@@ -1,0 +1,21 @@
+$ sounding test case: stationary waves in a sloping bay (synthetic data)
+PROJ 'bay' 'S01'
+MODE STATIONARY TWODIMENSIONAL
+CGRID 0. 0. 0. 20000. 10000. 80 40 CIRCLE 36 0.05 1.0 30
+INPGRID BOTTOM 0. 0. 0. 60 30 500. 500.
+READINP BOTTOM 1. 'bay.bot' 1 0 FREE
+WIND 10. 0.   ! wind towards the coast
+BOUND SHAPE JONSWAP 3.3 PEAK DSPR POWER
+BOUNDSPEC SIDE W CCW CONSTANT &
+   PAR 2.0 8.0 0. 20.
+GEN3
+BREAKING
+FRICTION
+POINTS 'buoys' FILE 'bay.loc'
+TABLE 'buoys' HEAD 'bay.tab' XP YP DEP HS TM01 DIR
+TABLE 'buoys' HS TM01 $ this one goes to PRINT
+SPECOUT 'buoys' SPEC2D ABS 'bay.spc'
+BLOCK 'COMPGRID' NOHEAD 'bay.mat' LAYOUT 3 XP YP DEP HS TM01
+BLOCK 'COMPGRID' NOHEAD 'bay.vtk' HS TM01 DIR
+COMPUTE
+STOP

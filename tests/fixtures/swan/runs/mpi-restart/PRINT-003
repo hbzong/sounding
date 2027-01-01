@@ -1,0 +1,193 @@
+1
+
+                    Execution started at 20270101.033410         
+
+
+
+                    ---------------------------------------
+                                     SWAN
+                    SIMULATION OF WAVES IN NEAR SHORE AREAS
+                             VERSION NUMBER 41.51AB             
+                    ---------------------------------------
+
+
+    
+ $ sounding test case: nonstationary bay with a nest and a hotfile (synthetic data)
+    
+ PROJ 'bay' 'C01'
+    
+ MODE NONSTATIONARY TWODIMENSIONAL
+    
+ CGRID 0. 0. 0. 20000. 10000. 80 40 CIRCLE 36 0.05 1.0 30
+ Resolution in sigma-space: df/f =  0.1050
+    
+ INPGRID BOTTOM 0. 0. 0. 40 20 500. 500.
+    
+ READINP BOTTOM 1. 'bay.bot' 1 0 FREE
+    
+ WIND 10. 0.
+    
+ BOUNDSPEC SIDE W CCW CONSTANT PAR 2.0 8.0 0. 20.
+    
+ INITIAL HOTSTART MULTIPLE '../mpi/coarse.hot'
+ initial condition read for time: 20240101.060000   
+    
+ GEN3
+    
+ BREAKING
+    
+ FRICTION
+    
+ PROP BSBT
+    
+ NGRID 'nest' 8000. 2000. 0. 6000. 6000. 24 24
+    
+ NESTOUT 'nest' 'nest.bnd' OUTPUT 20240101.060000 30 MIN
+    
+ POINTS 'buoys' FILE 'bay.loc'
+    
+ TABLE 'buoys' HEAD 'coarse.tab' TIME XP YP HS TM01 DIR OUTPUT 20240101.060000 30 MIN
+    
+ BLOCK 'COMPGRID' NOHEAD 'coarse.mat' LAYOUT 3 XP YP HS TM01 OUTPUT 20240101.060000 1 HR
+    
+ COMPUTE NONSTAT 20240101.060000 10 MIN 20240101.090000
+ Time of computation ->  20240101.061000      in sec:      22200.
+
+----------------------------------------------------------------
+                  COMPUTATIONAL PART OF SWAN
+----------------------------------------------------------------
+
+ Gridresolution       : MXC              26 MYC             41
+                      : MCGRD          1067
+                      : MSC              31 MDC             36
+                      : MTC              18
+                      : NSTATC            1 ITERMX           1
+ Propagation flags    : ITFRE             1 IREFR            1
+ Source term flags    : IBOT              1 ISURF            1
+                      : IWCAP             7 IWIND            5
+                      : ITRIAD            0 IQUAD            2
+                      : IBRAG             0 IQCM             0
+                      : IVEG              0 ITURBV           0
+                      : IMUD              0 IICE             0
+ Spatial step         : DX       0.2500E+03 DY      0.2500E+03
+ Spectral bin         : df/f     0.1050E+00 DDIR    0.1000E+02
+ Physical constants   : GRAV     0.9810E+01 RHO     0.1025E+04
+ Wind input           : WSPEED   0.1000E+02 DIR     0.0000E+00
+                      : ICEWIND  0.00
+ Tail parameters      : E(f)     0.4000E+01 E(k)    0.2500E+01
+                      : A(f)     0.5000E+01 A(k)    0.3000E+01
+ Accuracy parameters  : DREL     0.1000E-01 NPNTS   0.9950E+02
+                      : DHABS    0.5000E-02 CURVAT  0.5000E-02
+                      : GRWMX    0.1000E+00
+ Drying/flooding      : LEVEL    0.0000E+00 DEPMIN  0.5000E-01
+ The Cartesian convention for wind and wave directions is used
+ Scheme for geographic propagation is BSBT  
+ Scheme geogr. space  : PROPSC            1 ICMAX            5
+ Scheme spectral space: CSS      0.5000E+00 CDD     0.5000E+00
+ Current is off
+ Quadruplets          : IQUAD             2
+                      : LAMBDA   0.2500E+00 CNL4    0.3000E+08
+                      : CSH1     0.5500E+01 CSH2    0.8330E+00
+                      : CSH3    -0.1250E+01
+ Maximum Ursell nr for Snl4 :    0.1000E+02
+ Triads is off
+ Bragg scattering is off
+ QC scattering is off
+ Surfbeat (IEM) is off
+ JONSWAP (`73)        : GAMMA    0.3800E-01
+ Vegetation is off
+ Turbulence is off
+ Fluid mud is off
+ Dissipation by sea ice is off
+ W-cap Alves-Banner   : CDS2     0.5000E-04 BR      0.1750E-02
+ Wind drag is Wu
+ Yan/Westhuysen wind input
+ Battjes&Janssen (`78): ALPHA    0.1000E+01 GAMMA   0.7300E+00
+ Set-up is off
+ Diffraction is off
+ Janssen (`89,`90)    : ALPHA    0.1000E-01 KAPPA   0.4100E+00
+ Janssen (`89,`90)    : RHOA     0.1280E+01 RHOW    0.1025E+04
+
+ 1st and 2nd gen. wind: CF10     0.1880E+03 CF20    0.5900E+00
+                      : CF30     0.1200E+00 CF40    0.2500E+03
+                      : CF50     0.2300E-02 CF60   -0.2230E+00
+                      : CF70     0.0000E+00 CF80   -0.5600E+00
+                      : RHOAW    0.1249E-02 EDMLPM  0.3600E-02
+                      : CDRAG    0.1230E-02 UMIN    0.1000E+01
+                      : LIM_PM   0.1300E+00
+
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.062000      in sec:      22800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.063000      in sec:      23400.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.064000      in sec:      24000.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.065000      in sec:      24600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.070000      in sec:      25200.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.071000      in sec:      25800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.072000      in sec:      26400.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.073000      in sec:      27000.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.074000      in sec:      27600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.075000      in sec:      28200.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.080000      in sec:      28800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.081000      in sec:      29400.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.082000      in sec:      30000.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.083000      in sec:      30600.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.084000      in sec:      31200.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.085000      in sec:      31800.
+ not possible to compute, first iteration
+
+
+ Time of computation ->  20240101.090000      in sec:      32400.
+ not possible to compute, first iteration
+
+
+    
+ HOTFILE 'coarse.hot'
+    
+ STOP

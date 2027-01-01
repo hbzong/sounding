@@ -1,0 +1,71 @@
+1
+
+                    Execution started at 20270101.032447         
+
+
+
+                    ---------------------------------------
+                                     SWAN
+                    SIMULATION OF WAVES IN NEAR SHORE AREAS
+                             VERSION NUMBER 41.51AB             
+                    ---------------------------------------
+
+
+    
+ $ sounding test case: stationary waves in a sloping bay (synthetic data)
+    
+ PROJ 'bay' 'S01'
+    
+ MODE STATIONARY TWODIMENSIONAL
+    
+ CGRID 0. 0. 0. 20000. 10000. 80 40 CIRCLE 36 0.05 1.0 30
+ Resolution in sigma-space: df/f =  0.1050
+    
+ INPGRID BOTTOM 0. 0. 0. 40 20 500. 500.
+    
+ READINP BOTTOM 1. 'bay.bot' 1 0 FREE
+    
+ WIND 10. 0.   ! wind towards the coast
+    
+ BOUND SHAPE JONSWAP 3.3 PEAK DSPR POWER
+    
+ BOUNDSPEC SIDE W CCW CONSTANT &
+    PAR 2.0 8.0 0. 20.
+    
+ GEN3
+    
+ BREAKING
+    
+ FRICTION
+    
+ POINTS 'buoys' FILE 'bay.loc'
+ ** Error            : Error reading point coord. from file
+    
+ TABLE 'buoys' HEAD 'bay.tab' XP YP DEP HS TM01 DIR
+ ** Error            : Set of output locations is not known
+ ** Error            : Illegal keyword: HEAD    
+ ** Error            : Data field skipped:bay.tab                                                                                                                                                                             
+ ** Error            : Illegal keyword: XP      
+ ** Error            : Illegal keyword: YP      
+ ** Error            : Illegal keyword: DEP     
+ ** Error            : Illegal keyword: HS      
+ ** Error            : Illegal keyword: TM01    
+ ** Error            : Illegal keyword: DIR     
+    
+ TABLE 'buoys' HS TM01 $ this one goes to PRINT
+ ** Error            : Set of output locations is not known
+ ** Error            : Illegal keyword: HS      
+ ** Error            : Illegal keyword: TM01    
+    
+ SPECOUT 'buoys' SPEC2D ABS 'bay.spc'
+ ** Error            : Set of output locations is not known
+    
+ BLOCK 'COMPGRID' NOHEAD 'bay.mat' LAYOUT 3 XP YP DEP HS TM01
+    
+ BLOCK 'COMPGRID' NOHEAD 'bay.vtk' HS TM01 DIR
+    
+ COMPUTE
+ ** No start of computation because of error level:  3
+ ** To ignore this error, change [maxerr] with the SET command
+    
+ STOP
