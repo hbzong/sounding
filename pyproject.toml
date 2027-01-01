@@ -41,6 +41,8 @@ sounding = "sounding.cli.main:main"
 [project.entry-points."sounding.adapters"]
 generic = "sounding.adapters.generic:GenericAdapter"
 roms = "sounding.adapters.roms:RomsAdapter"
+schism = "sounding.adapters.schism:SchismAdapter"
+schism-combine = "sounding.adapters.schism:SchismCombineAdapter"
 
 [dependency-groups]
 dev = [

@@ -153,6 +153,9 @@ class LineageHint:
     type: LineageType
     path: Path
     role: str | None = None
+    pattern: str | None = None
+    """For a file set (e.g. SCHISM per-rank hotstarts): a glob under the directory
+    ``path``. It matches an earlier run's file set output with the same pattern."""
 
 
 @dataclass(frozen=True, kw_only=True)

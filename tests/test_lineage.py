@@ -106,6 +106,42 @@ def test_resolve_picks_the_newest_earlier_run() -> None:
     assert unresolved.run_id is None and unresolved.path == PurePosixPath("/r/rst.nc")
 
 
+def test_resolve_file_sets_by_pattern() -> None:
+    def fileset(path: str, pattern: str, fp: Fingerprint) -> FileRef:
+        ref = _out(path, fp, "fileset")
+        ref.pattern = pattern
+        return ref
+
+    pending = [
+        PendingLink(
+            type="restart_from",
+            path=PurePosixPath("/r/outputs"),
+            fingerprint=_fp(),
+            pattern="hotstart_[0-9]*_576.nc",
+        )
+    ]
+    runs = [
+        _run(
+            "01JDQ5Z8XK3M4N5P6Q7R8S9T0A",
+            0,
+            [fileset("/r/outputs", "hotstart_[0-9]*_576.nc", _fp())],
+        ),
+        _run(
+            "01JDQ5Z8XK3M4N5P6Q7R8S9T0B",
+            5,
+            [fileset("/r/outputs", "hotstart_[0-9]*_1152.nc", _fp())],
+        ),
+        _run("01JDQ5Z8XK3M4N5P6Q7R8S9T0C", 6, [_out("/r/outputs", _fp())]),  # a file, not a set
+    ]
+    (link,) = resolve(pending, runs, this_run_id="X", created=T0 + timedelta(minutes=20))
+    assert link.run_id == "01JDQ5Z8XK3M4N5P6Q7R8S9T0A"
+    assert link.path == PurePosixPath("/r/outputs/hotstart_[0-9]*_576.nc")
+    # a plain file hint never matches a set with the same fingerprint
+    plain = [PendingLink(type="restart_from", path=PurePosixPath("/r/outputs"), fingerprint=_fp())]
+    (link,) = resolve(plain, runs[:2], this_run_id="X", created=T0 + timedelta(minutes=20))
+    assert link.run_id is None
+
+
 # --------------------------------------------------------------- end to end
 
 

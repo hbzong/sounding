@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from sounding.core import ids, lifecycle
-from sounding.core.command import find_executable
+from sounding.core.command import find_executable, launcher_args
 from sounding.core.fingerprint import fingerprint_file, fingerprint_fileset
 from sounding.core.models import Event, Status
 
@@ -85,6 +85,22 @@ def test_find_executable_direct_and_behind_launcher(tmp_path: Path) -> None:
     assert find_executable(["mpirun", "-np", "4", str(exe)], tmp_path) == exe.resolve()
     assert find_executable(["./missing"], tmp_path) is None
     assert find_executable([], tmp_path) is None
+
+
+def test_find_executable_behind_wrappers(tmp_path: Path) -> None:
+    exe = _exe(tmp_path / "romsM")
+    wrapped = ["timeout", "600", "mpirun", "-np", "4", "./romsM", "ocean.in"]
+    assert find_executable(wrapped, tmp_path) == exe.resolve()
+    assert find_executable(["env", "OMP_NUM_THREADS=1", "./romsM"], tmp_path) == exe.resolve()
+    assert find_executable(["nice", "-n", "5", "./romsM"], tmp_path) == exe.resolve()
+
+
+def test_launcher_args() -> None:
+    assert launcher_args(["timeout", "600", "srun", "-n", "8", "m"]) == ["srun", "-n", "8", "m"]
+    assert launcher_args(["mpirun", "-np", "4", "m"]) == ["mpirun", "-np", "4", "m"]
+    assert launcher_args(["env", "A=1", "mpirun", "m"]) == ["mpirun", "m"]
+    assert launcher_args(["./romsS"]) == ()
+    assert launcher_args(["./model", "mpirun"]) == ()  # an argument, not the launcher
 
 
 def test_find_executable_uses_path() -> None:

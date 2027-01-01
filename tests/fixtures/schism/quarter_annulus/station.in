@@ -1,0 +1,4 @@
+1 0 0 0 0 0 1 1 0 !on (1)|off(0) flags for elev,air pressure,windx,windy,T,S,u,v,w,rest of tracers
+2 !# of stations
+1 140799.2 58320.95 0
+2 76200.01 131982.3 -2

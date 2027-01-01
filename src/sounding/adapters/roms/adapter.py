@@ -35,7 +35,7 @@ from sounding.adapters.base import (
 from sounding.adapters.roms import keywords as kw
 from sounding.adapters.roms.config import InputScript, parse
 from sounding.adapters.roms.log import RomsLogParser
-from sounding.core.command import LAUNCHERS, find_executable
+from sounding.core.command import LAUNCHERS, find_executable, launcher_args
 from sounding.core.models import CompilerInfo, Executable, GridFacet, LineageType, SourceInfo
 
 #: ROMS executables as built by the ROMS build scripts (M: MPI, O: OpenMP, S: serial,
@@ -330,7 +330,7 @@ class RomsAdapter:
                 facets.sim_end = _model_datetime(start + timedelta(seconds=ntimes * grids[0].dt_s))
         tiles_i, tiles_j = main.first("NtileI"), main.first("NtileJ")
         exe = self._exe_index(ctx.cmd)
-        mpi = Path(ctx.cmd[0]).name in LAUNCHERS or (
+        mpi = bool(launcher_args(ctx.cmd)) or (
             exe is not None and Path(ctx.cmd[exe]).name.endswith("M")
         )
         if mpi and isinstance(tiles_i, int) and isinstance(tiles_j, int):

@@ -54,6 +54,7 @@ from sounding.core.models import (
     Event,
     Execution,
     FileRef,
+    Fingerprint,
     FingerprintTier,
     LineageLink,
     LogFile,
@@ -492,27 +493,44 @@ class _Run:
         self._save("record (CREATED)")
 
     def _lineage_hints(self, cfg: ParsedConfig) -> None:
-        """Fingerprint each hinted file now: the model may overwrite it."""
+        """Fingerprint each hinted file (or file set) now: the model may overwrite it."""
         known = {
-            str(r.path): r.fingerprint for r in self.record.inputs or [] if r.kind != "fileset"
+            (str(r.path), r.pattern if r.kind == "fileset" else None): r.fingerprint
+            for r in self.record.inputs or []
         }
         no_hints: list[LineageHint] = []
         hints = self.guard("lineage_hints", self.adapter.lineage_hints, cfg, default=no_hints)
         for hint in hints:
             path = self._abs(PurePosixPath(hint.path))
-            fp = known.get(str(path)) or self.guard(
-                f"fingerprinting {path}", fingerprint_file, path, self.tier, default=None
-            )
+            fp = known.get((str(path), hint.pattern))
+            if fp is None and hint.pattern:
+                no_set: tuple[Fingerprint | None, int] = (None, 0)
+                fp, _ = self.guard(
+                    f"fingerprinting {path}/{hint.pattern}",
+                    fingerprint_fileset,
+                    path,
+                    hint.pattern,
+                    self.tier,
+                    default=no_set,
+                )
+            elif fp is None:
+                fp = self.guard(
+                    f"fingerprinting {path}", fingerprint_file, path, self.tier, default=None
+                )
             if fp is None:
                 log.debug("lineage hint %s: %s does not exist; ignored", hint.type, path)
                 continue
             self.pending_links.append(
                 PendingLink(
-                    type=hint.type, path=PurePosixPath(path), fingerprint=fp, role=hint.role
+                    type=hint.type,
+                    path=PurePosixPath(path),
+                    fingerprint=fp,
+                    role=hint.role,
+                    pattern=hint.pattern,
                 )
             )
         self.record.lineage = [
-            LineageLink(type=p.type, path=p.path) for p in self.pending_links
+            LineageLink(type=p.type, path=p.link_path) for p in self.pending_links
         ] or None
 
     def _resolve_lineage(self, dropped_inputs: set[tuple[str, str]]) -> None:

@@ -12,6 +12,12 @@ LAUNCHERS = frozenset(
     {"mpirun", "mpiexec", "mpiexec.hydra", "srun", "aprun", "ibrun", "jsrun", "orterun", "prun"}
 )
 
+#: Programs that run another command unchanged (``timeout 600 mpirun ...``). Like
+#: launchers, they are looked past when finding the model executable.
+WRAPPERS = frozenset(
+    {"timeout", "time", "nice", "ionice", "env", "nohup", "stdbuf", "numactl", "taskset", "chrt"}
+)
+
 
 def _resolve_executable(token: str, cwd: Path) -> Path | None:
     if "/" in token:
@@ -24,20 +30,37 @@ def _resolve_executable(token: str, cwd: Path) -> Path | None:
 
 
 def find_executable(cmd: Sequence[str], cwd: Path) -> Path | None:
-    """The program a command line actually runs, looking past MPI/scheduler launchers.
+    """The program a command line actually runs, looking past MPI/scheduler launchers
+    and wrappers.
 
-    ``srun -n 8 ./romsM ocean.in`` -> ``<cwd>/romsM``. After a launcher, the first
-    argument that is an executable file is taken (launcher options and their values are
-    skipped because they are not executable files).
+    ``srun -n 8 ./romsM ocean.in`` -> ``<cwd>/romsM``; ``timeout 600 mpirun -np 8
+    pschism_TVD-VL 4`` -> ``pschism_TVD-VL``. After a launcher or wrapper, the first
+    argument that is an executable file and not another launcher or wrapper is taken
+    (their options and values are skipped because they are not executable files).
     """
     if not cmd:
         return None
-    if Path(cmd[0]).name not in LAUNCHERS:
+    skip = LAUNCHERS | WRAPPERS
+    if Path(cmd[0]).name not in skip:
         return _resolve_executable(cmd[0], cwd)
     for token in cmd[1:]:
-        if token.startswith("-"):
+        if token.startswith("-") or "=" in token:  # options; env's NAME=value
             continue
         exe = _resolve_executable(token, cwd)
-        if exe is not None and Path(token).name not in LAUNCHERS:
+        if exe is not None and Path(token).name not in skip:
             return exe
     return None
+
+
+def launcher_args(cmd: Sequence[str]) -> Sequence[str]:
+    """``cmd`` from its first MPI/scheduler launcher on (wrappers before it dropped), or
+    an empty sequence if there is no launcher before the first other program."""
+    for i, token in enumerate(cmd):
+        name = Path(token).name
+        if name in LAUNCHERS:
+            return cmd[i:]
+        if name not in WRAPPERS and not token.startswith("-") and not token.isdigit():
+            if "=" in token:  # env NAME=value
+                continue
+            return ()
+    return ()

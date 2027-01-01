@@ -1,0 +1,42 @@
+Run begins at 20261231, 073325.072
+ Barotropic model without ST calculation
+ # of tracers in each module:           1           1           0           0           0           0           0           0           0           0           0           0
+ Total # of tracers=           2
+ Index ranges of each module:           1           1           2           2           3           2           3           2           3           2           3           2           3           2           3           2           3           2           3           2           3           2           3           2
+ vclose_surf_frac0 is:   1.0000000000000000     
+ done reading param.nml
+ done reading vgrid...
+ lhas_quad= T
+ mnei, mnei_p =            4           9
+ lhas_quad= T
+
+Global Grid Size (ne,np,ns,nvrt):        108       130       237         2
+
+**********Augmented Subdomain Sizes**********
+ rank     nea      ne     neg     nea2     neg2     npa      np     npg     npa2     npg2     nsa      ns     nsg     nsa2     nsg2
+    0      39      27      12      48       9      53      39      14      53       0      91      65      26      91       0
+    1      40      27      13      50      10      54      39      15      54       0      93      65      28      93       0
+    2      40      27      13      50      10      54      39      15      54       0      93      65      28      93       0
+    3      39      27      12      48       9      53      39      14      53       0      91      65      26      91       0
+
+**********Global Boundary Sizes**********
+    nope    neta   nland    nvel
+       1      13       1      31
+
+**********Augmented Subdomain Boundary Sizes**********
+    rank    nope    neta   nland    nvel
+       0       0       0       1      14
+       1       1       8       1       6
+       2       0       0       1      13
+       3       1       8       1       7
+
+ done domain decomp...
+ done msg passing table...
+ Mass correction flags=           0           0           0
+ done reading vgrid...
+ Max. & min. sidelength=    19934.915378491074        7973.9389739638718     
+ Max # of points in type II nudging=           0
+ Station pts outside domain:           2
+ done init (1)...
+ done init. tracers..
+ done initializing cold start

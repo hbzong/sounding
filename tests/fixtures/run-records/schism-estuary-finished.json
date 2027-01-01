@@ -60,7 +60,7 @@
   "build": {
     "executable": { "path": "/work/u2/schism/build/bin/pschism_PREC_EVAP_GOTM_TVD-VL" },
     "source": { "repository": "https://github.com/schism-dev/schism", "revision": "5f2c1ab", "version": "5.11.0" },
-    "build_options": ["USE_PREC_EVAP", "USE_GOTM", "TVD_LIM=VL"],
+    "build_options": ["PREC_EVAP", "USE_GOTM", "TVD_LIM=VL"],
     "info_source": "executable"
   },
   "inputs": [
@@ -83,7 +83,7 @@
       }
     },
     {
-      "role": "sflux", "kind": "fileset", "path": "/work/u2/estuary/run01/sflux", "pattern": "sflux_air_1.*.nc", "count": 31,
+      "role": "sflux", "kind": "fileset", "path": "/work/u2/estuary/run01/sflux", "pattern": "sflux_*.nc", "count": 31,
       "direction": "in", "source": "config", "exists": true,
       "fingerprint": {
         "tier": 1, "size": 9921034240, "mtime": "2026-09-14T08:02:55Z", "captured_at": "2026-11-28T02:00:18Z",
@@ -94,7 +94,7 @@
   ],
   "outputs": [
     {
-      "role": "out2d", "kind": "fileset", "path": "/work/u2/estuary/run01/outputs", "pattern": "out2d_*.nc", "count": 31,
+      "role": "out2d", "kind": "fileset", "path": "/work/u2/estuary/run01/outputs", "pattern": "out2d_[0-9]*.nc", "count": 31,
       "direction": "out", "source": "config", "exists": true,
       "fingerprint": { "tier": 0, "size": 40210331648, "mtime": "2026-11-28T07:40:51Z", "captured_at": "2026-11-28T07:41:09Z" }
     },

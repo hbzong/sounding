@@ -15,8 +15,12 @@ Two fingerprints match when they are comparable and equal:
   The file was not touched since the earlier run recorded it.
 
 Content matches do not need the same path: a restart file copied to another
-directory still links to the run that wrote it. File sets are not matched (their
-members have no individual fingerprints).
+directory still links to the run that wrote it.
+
+A hint for a file set (``pattern`` set, e.g. SCHISM per-rank hotstarts) matches only
+file set outputs with the same pattern, by the same rules applied to the set's
+fingerprint (its digest covers every member's name and digest). The link's ``path`` is
+the directory joined with the pattern.
 """
 
 from __future__ import annotations
@@ -40,6 +44,11 @@ class PendingLink:
     path: PurePosixPath
     fingerprint: Fingerprint
     role: str | None = None
+    pattern: str | None = None  # a file set: glob under the directory ``path``
+
+    @property
+    def link_path(self) -> PurePosixPath:
+        return self.path / self.pattern if self.pattern else self.path
 
 
 def same_content(
@@ -72,9 +81,12 @@ def resolve(
         if run.run_id == this_run_id or run.times.created >= created:
             continue
         for ref in run.outputs or ():
-            if ref.kind == "fileset" or ref.fingerprint is None:
+            if ref.fingerprint is None:
                 continue
+            pattern = ref.pattern if ref.kind == "fileset" else None
             for i, link in enumerate(pending):
+                if link.pattern != pattern:
+                    continue
                 if not same_content(link.fingerprint, ref.fingerprint, link.path, ref.path):
                     continue
                 current = best[i]
@@ -83,11 +95,14 @@ def resolve(
     links = []
     for link, match in zip(pending, best, strict=True):
         if match is None:
-            links.append(LineageLink(type=link.type, path=link.path))
+            links.append(LineageLink(type=link.type, path=link.link_path))
         else:
             links.append(
                 LineageLink(
-                    type=link.type, run_id=match.run_id, path=link.path, resolved_by="fingerprint"
+                    type=link.type,
+                    run_id=match.run_id,
+                    path=link.link_path,
+                    resolved_by="fingerprint",
                 )
             )
     return links
